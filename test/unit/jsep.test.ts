@@ -9,6 +9,8 @@ interface Scenario {
     input: string;
     output?: any;
     scope?: Record<string, any>;
+    // The expression parses, but evaluating it throws
+    throws?: boolean;
 }
 
 const scenarios: Scenario[] = [
@@ -92,6 +94,30 @@ const scenarios: Scenario[] = [
     // Missing dot for optional chaining
     { fails: true, input: 'a?bb' },
     { bindings: ['a'], input: 'a?.bb', output: 'ok', scope: { a: { bb: 'ok' } } },
+    // A short circuit skips the rest of the chain, as in JavaScript
+    { bindings: ['a'], input: 'a?.b.c', output: undefined, scope: {} },
+    { bindings: ['a'], input: 'a?.b.c', output: 'ok', scope: { a: { b: { c: 'ok' } } } },
+    { bindings: ['a'], input: 'a?.b()', output: undefined, scope: {} },
+    { bindings: ['a', 'x'], input: 'a?.b[x].c', output: undefined, scope: {} },
+    { bindings: ['a'], input: 'a?.b.c ?? "d"', output: 'd', scope: {} },
+    // Only what follows the ?. is guarded
+    { bindings: ['a'], input: 'a.b?.c', scope: {}, throws: true },
+    { bindings: ['a'], input: 'a?.b.c', scope: { a: {} }, throws: true },
+    // Parentheses end the chain
+    { bindings: ['a'], input: '(a?.b).c', scope: {}, throws: true },
+    // Optional call and optional computed access
+    { bindings: ['a'], input: 'a?.()', output: undefined, scope: {} },
+    { bindings: ['a'], input: 'a?.()', output: 'ok', scope: { a: () => 'ok' } },
+    { bindings: ['a'], input: 'a?.[0]', output: undefined, scope: {} },
+    { bindings: ['a'], input: 'a?.[0]', output: 'ok', scope: { a: ['ok'] } },
+    {
+        bindings: ['a'],
+        input: 'a.b?.()',
+        output: 'ok',
+        scope: { a: { b() { return this.c; }, c: 'ok' } },
+    },
+    // A dot after ?. is not a property name
+    { fails: true, input: 'a?..b' },
     {
         bindings: ['a', 'b'],
         input: 'a(b, "o")',
@@ -193,6 +219,9 @@ const scenarios: Scenario[] = [
     { bindings: ['a'], input: 'a?.x ? 1 : 2', output: 2, scope: {} },
     // A consequent that starts with a dot is a number, not a chain
     { bindings: ['a'], input: 'a ? .5 : 1', output: 0.5, scope: { a: true } },
+    // As in JavaScript, "?." followed by a digit is a conditional
+    { bindings: ['a'], input: 'a?.5:1', output: 0.5, scope: { a: true } },
+    { bindings: ['a'], input: 'a?.5:1', output: 1, scope: { a: false } },
     // Missing alternate
     { fails: true, input: 'a ? b' },
 
@@ -228,7 +257,11 @@ describe('jsep', () => {
                 [...(scenario.bindings || [])].sort()
             );
             expect(fn, 'A generator function needs to be returned').toBeTypeOf('function');
-            expect(fn(scenario.scope || {}), 'Output needs to match').toEqual(scenario.output);
+            if (scenario.throws) {
+                expect(() => fn(scenario.scope || {})).toThrow(TypeError);
+            } else {
+                expect(fn(scenario.scope || {}), 'Output needs to match').toEqual(scenario.output);
+            }
         });
     }
 });

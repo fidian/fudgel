@@ -152,6 +152,12 @@
                 <div class="limit-width">
 <h1>Upgrading</h1>
 <p>When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.</p>
+<h2>From 4.0.x to 4.1.x</h2>
+<p>No code changes are needed.</p>
+<ul>
+<li>Optional chaining in expressions skips the rest of the chain, as in JavaScript, so <code>a?.b.c</code> and <code>a?.b()</code> are <code>undefined</code> when <code>a</code> is <code>null</code> or <code>undefined</code>. They used to throw, because <code>?.</code> guarded only the step right after it.</li>
+<li><code>a?.[key]</code> and <code>a?.()</code> work in expressions, and <code>a?.5:1</code> is read as <code>a ? .5 : 1</code>, as in JavaScript. These used to be parse errors.</li>
+</ul>
 <h2>From 3.4.x to 4.0.x</h2>
 <p>Three behaviors changed on purpose.</p>
 <ul>

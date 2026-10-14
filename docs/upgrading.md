@@ -7,6 +7,13 @@ title: Upgrading (Fudgel.js)
 When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.
 
 
+## From 4.0.x to 4.1.x
+
+No code changes are needed.
+
+* Optional chaining in expressions skips the rest of the chain, as in JavaScript, so `a?.b.c` and `a?.b()` are `undefined` when `a` is `null` or `undefined`. They used to throw, because `?.` guarded only the step right after it.
+* `a?.[key]` and `a?.()` work in expressions, and `a?.5:1` is read as `a ? .5 : 1`, as in JavaScript. These used to be parse errors.
+
 ## From 3.4.x to 4.0.x
 
 Three behaviors changed on purpose.

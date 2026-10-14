@@ -29,7 +29,8 @@ Most JavaScript syntax is allowed in expressions.
 * Strings: `"Hello"`, `'World'`, `"escaped characters: \b \f \n \r \t \v"`
 * Numbers: `42`, `3.14`, `3e-10`
 * Literals: `true`, `false`, `null`, `['arrays', true]`, `{"an":"object", ['works']: true}`
-* Variables: `myVar`, `myProp.childProp`, `myProp[3]`, `myProp['childProp']`, `myProp?.childProp`
+* Variables: `myVar`, `myProp.childProp`, `myProp[3]`, `myProp['childProp']`
+* Optional chaining: `myProp?.childProp.name`, `myProp?.[key]`, `myFunc?.()`. When the value before `?.` is `null` or `undefined`, the rest of the chain is skipped and the result is `undefined`, as in JavaScript.
 * Unary operators: `!myVar`, `+myVar`, `-myVar`, `~myVar`
 * Binary operators: `||`, `??`, `&&`, `|`, `^`, `&`, `==`, `!=`, `===`, `!==`, `<`, `>`, `<=`, `>=`, `<<`, `>>`, `>>>`, `+`, `-`, `*`, `/`, `%`, `**`
 * Function calls: `myFunc(arg1, 'arg2', 3)`

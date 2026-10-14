@@ -565,7 +565,14 @@ const gobbleToken = () => {
     }
     return gobbleTokenProperty(node);
 };
+// A chain of property accesses and calls: `a.b[c](d)?.e`. Each step is
+// evaluated against the value of the one before it. A `?.` is recorded as a
+// 0 in the list of steps; when it finds null or undefined, the rest of the
+// chain is skipped, as in JavaScript, so `a?.b.c` is undefined when `a` is.
+// A parenthesized expression is its own chain, so `(a?.b).c` still throws.
 const gobbleTokenProperty = (node) => {
+    const steps = [];
+    let bindings = node[1];
     // '.', '[', '(', '?'
     while (
     /* . */ code == 46 ||
@@ -573,29 +580,28 @@ const gobbleTokenProperty = (node) => {
         /* ( */ code == 40 ||
         /* ? */ code == 63) {
         let optional;
-        let action;
-        let bindings = newSet();
-        let prevNode = node;
         // '?'
         if (code == 63) {
-            // Checking for optional chaining
-            advance();
-            // '.'
-            if (code !== 46) {
-                advance(-1);
-                return node;
+            // Without a dot, this '?' starts a conditional. So does "?."
+            // followed by a digit, as in JavaScript: `a?.5:1` is `a ? .5 : 1`.
+            if (expr[index + 1] != '.' ||
+                isDecimalDigit(expr.charCodeAt(index + 2))) {
+                break;
             }
+            // Skip "?." so `?.[` and `?.(` are handled below
+            steps.push(0);
             optional = true;
+            gobbleSpaces(2);
         }
         // '['
         if (code == 91) {
             gobbleSpaces(1);
             const expression = gobbleExpression() || throwJsepError();
-            action = (value, root) => [
+            steps.push((value, root) => [
                 value[0][expression[0](root)[0]],
                 value[0],
-            ];
-            bindings = expression[1];
+            ]);
+            bindings = newSet(bindings, expression[1]);
             // ']'
             if (code !== 93) {
                 throwJsepError();
@@ -608,40 +614,39 @@ const gobbleTokenProperty = (node) => {
             // A function call is being made; gobble all the arguments
             // 41 is ')'
             const args = gobbleArguments(41);
-            action = (value, root) => [
+            steps.push((value, root) => [
                 value[0].apply(value[1], args[0](root)[0]),
-            ];
-            bindings = args[1];
-        }
-        else if (code == 46) {
-            // '.'
-            gobbleSpaces(1);
-            const identifier = gobbleIdentifier();
-            action = value => [value[0][identifier], value[0]];
+            ]);
+            bindings = newSet(bindings, args[1]);
         }
         else {
-            throwJsepError();
+            // '.', or the property name right after "?."
+            if (!optional) {
+                gobbleSpaces(1);
+            }
+            const identifier = gobbleIdentifier();
+            steps.push(value => [value[0][identifier], value[0]]);
         }
-        node = optional
-            ? [
-                root => {
-                    const value = prevNode[0](root);
-                    // This returns true for undefined and null, false
-                    // otherwise for everything else (including false, 0,
-                    // and empty string).
-                    return value[0] == null
-                        ? []
-                        : action(value, root);
-                },
-                newSet(prevNode[1], bindings),
-            ]
-            : [
-                root => action(prevNode[0](root), root),
-                newSet(prevNode[1], bindings),
-            ];
         gobbleSpaces();
     }
-    return node;
+    return [
+        root => {
+            let value = node[0](root);
+            for (const step of steps) {
+                if (step) {
+                    value = step(value, root);
+                }
+                else if (value[0] == null) {
+                    // This is true for undefined and null, false for
+                    // everything else (including false, 0, and empty
+                    // string).
+                    return [];
+                }
+            }
+            return value;
+        },
+        bindings,
+    ];
 };
 const gobbleNumericLiteral = () => {
     let number = '';
