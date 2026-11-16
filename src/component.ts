@@ -65,12 +65,20 @@ export const component = (
         const treeWalker = createTreeWalker(templateNode.content, 0x01);
         let currentNode;
 
-        while ((currentNode = treeWalker.nextNode())) {
+        while ((currentNode = treeWalker.nextNode() as HTMLElement)) {
             if (isTemplate(currentNode)) {
                 updateClasses(currentNode as HTMLTemplateElement);
             }
 
-            toggleClass(currentNode as HTMLElement, cssClassName, true);
+            // Append to the text rather than use classList, which would
+            // drop repeated tokens and collapse whitespace inside any
+            // {{ }} expressions the attribute holds.
+            const classes = getAttribute(currentNode, 'class');
+            setAttribute(
+                currentNode,
+                'class',
+                classes ? classes + ' ' + cssClassName : cssClassName
+            );
         }
     };
     template.innerHTML = configInitial.template;

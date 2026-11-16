@@ -157,6 +157,7 @@
 <ul>
 <li>Optional chaining in expressions skips the rest of the chain, as in JavaScript, so <code>a?.b.c</code> and <code>a?.b()</code> are <code>undefined</code> when <code>a</code> is <code>null</code> or <code>undefined</code>. They used to throw, because <code>?.</code> guarded only the step right after it.</li>
 <li><code>a?.[key]</code> and <code>a?.()</code> work in expressions, and <code>a?.5:1</code> is read as <code>a ? .5 : 1</code>, as in JavaScript. These used to be parse errors.</li>
+<li>4.1.1: Expressions in a <code>class</code> attribute are kept as written. Adding the component&#39;s scoping class used to drop every word, operator or quote already seen earlier in the attribute, so <code>class=&quot;{{a ? &#39;x&#39; : &#39;&#39;}} {{b ? &#39;&#39; : &#39;y&#39;}}&quot;</code>, <code>class=&quot;{{a ? &#39;x&#39; : b ? &#39;y&#39; : &#39;z&#39;}}&quot;</code> and <code>class=&quot;{{size + &#39; &#39; + color}}&quot;</code> silently lost classes.</li>
 </ul>
 <h2>From 3.4.x to 4.0.x</h2>
 <p>Three behaviors changed on purpose.</p>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { component, html, metadata } from '../../src/fudgel.js';
-import { $, click, expectAttr, expectText, mount } from '../support/dom.js';
+import { $, click, expectAttr, expectText, expectValue, mount } from '../support/dom.js';
 
 component(
     'custom-element',
@@ -119,6 +119,31 @@ component(
     }
 );
 
+component(
+    'class-tokens',
+    {
+        template: html`
+            <div id="two" class="a {{x ? 'p' : ''}} {{y ? '' : 'q'}}"></div>
+            <div id="nested" class="{{x ? 'x' : y ? 'y' : 'z'}}"></div>
+            <div id="quotes" class="{{size + ' ' + color}}"></div>
+            <button @click="set()">set</button>
+        `,
+    },
+    class {
+        x = false;
+        y = false;
+        size = 'big';
+        color = 'red';
+
+        set() {
+            this.x = true;
+            this.y = true;
+            this.size = 'small';
+            this.color = 'blue';
+        }
+    }
+);
+
 describe('attr names and values', () => {
     it('leaves the default alone when the attribute is absent, and sets null when it is removed', async () => {
         await mount('<the-child test="present"></the-child>');
@@ -137,6 +162,25 @@ describe('attr names and values', () => {
         await click('button');
         await expectAttr('dashed-attr', 'child-value', 'changed');
     });
+
+    // The scoping class was once added with classList, which drops repeated
+    // tokens and collapses whitespace, so an expression in a class
+    // attribute lost any word, operator or quote that appeared earlier in
+    // the attribute.
+    for (const [id, before, after] of [
+        ['two', 'a q', 'a p'], // two expressions sharing ? : ''
+        ['nested', 'z', 'x'], // one expression repeating ? and :
+        ['quotes', 'big red', 'small blue'], // ' ' is two ' tokens
+    ]) {
+        it(`keeps class expressions intact when they repeat a token: #${id}`, async () => {
+            const classes = () =>
+                $('#' + id)!.className.split(/\s+/).filter(Boolean).join(' ');
+            await mount('<class-tokens></class-tokens>');
+            await expectValue(classes, before + ' fudgel_class-tokens');
+            await click('button');
+            await expectValue(classes, after + ' fudgel_class-tokens');
+        });
+    }
 
     it('reflects booleans to the attribute as the docs promise', async () => {
         await mount('<reflect-bool></reflect-bool>');

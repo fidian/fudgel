@@ -13,6 +13,7 @@ No code changes are needed.
 
 * Optional chaining in expressions skips the rest of the chain, as in JavaScript, so `a?.b.c` and `a?.b()` are `undefined` when `a` is `null` or `undefined`. They used to throw, because `?.` guarded only the step right after it.
 * `a?.[key]` and `a?.()` work in expressions, and `a?.5:1` is read as `a ? .5 : 1`, as in JavaScript. These used to be parse errors.
+* 4.1.1: Expressions in a `class` attribute are kept as written. Adding the component's scoping class used to drop every word, operator or quote already seen earlier in the attribute, so `class="{{openBrace}}a ? 'x' : ''{{closeBrace}} {{openBrace}}b ? '' : 'y'{{closeBrace}}"`, `class="{{openBrace}}a ? 'x' : b ? 'y' : 'z'{{closeBrace}}"` and `class="{{openBrace}}size + ' ' + color{{closeBrace}}"` silently lost classes.
 
 ## From 3.4.x to 4.0.x
 
