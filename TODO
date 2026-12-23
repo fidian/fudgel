@@ -1,5 +1,3 @@
-Allow more parentheis: (true)
-
 Improve number literal parsing
 https://github.com/EricSmekens/jsep/blob/master/packages/numbers/src/index.js
 

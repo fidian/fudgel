@@ -17,6 +17,9 @@ See the [Upgrading](https://fudgel.js.org/upgrading.html) page for what changed 
 Developing
 ----------
 
+This needs Node.js 22.22 or newer, or 24, and Chromium for the tests: `npx playwright install chromium`.
+
 * `npm test` builds the library, type-checks it under both decorator modes, checks tree shaking and the ES2018 syntax ceiling, and runs the Vitest suite (the expression parser under Node, everything else in Chromium).
 * `npm run test:watch` re-runs tests as files change.
+* `npm run test:coverage` reports what the tests cover.
 * `AGENTS.md` describes the conventions for working on the library.

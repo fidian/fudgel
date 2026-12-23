@@ -28,6 +28,7 @@ const serveDocsE2E = (): Plugin => ({
 
 export default defineConfig({
     test: {
+        coverage: { include: ['src/**'] },
         projects: [
             {
                 test: {

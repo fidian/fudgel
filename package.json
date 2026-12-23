@@ -29,9 +29,10 @@
         "build:docs": "scripts/build-docs",
         "build:lib": "scripts/build",
         "reinstall": "rm -rf node_modules/ package-lock.json && npm install",
-        "start": "light-server -s docs/ -p 8080",
+        "start": "vite preview --outDir docs --port 8080 --strictPort",
         "test": "scripts/test",
         "typecheck": "tsc -p tsconfig.type-tests.json",
+        "test:coverage": "vitest run --coverage",
         "test:watch": "vitest",
         "test:interactive": "vitest --project browser --browser.headless=false"
     },
@@ -42,9 +43,15 @@
     "types": "dist/fudgel.d.ts",
     "exports": {
         ".": {
+            "import": {
+                "types": "./dist/fudgel.d.ts",
+                "default": "./dist/fudgel.mjs"
+            },
+            "require": {
+                "types": "./dist/cjs/fudgel.d.ts",
+                "default": "./dist/fudgel.cjs"
+            },
             "types": "./dist/fudgel.d.ts",
-            "import": "./dist/fudgel.mjs",
-            "require": "./dist/fudgel.cjs",
             "default": "./dist/fudgel.mjs"
         },
         "./dev": {
@@ -66,12 +73,12 @@
     "devDependencies": {
         "@types/node": "^26.4.0",
         "@vitest/browser-playwright": "^5.0.0",
+        "@vitest/coverage-v8": "^5.1.2",
         "acorn": "^8.18.0",
         "agadoo": "^3.0.0",
-        "light-server": "^2.9.1",
         "marked": "^18.0.11",
         "playwright": "^1.62.1",
-        "rollup": "^4.63.1",
+        "rollup": "^5.2.1",
         "terser": "^5.51.2",
         "typescript": "^7.0.2",
         "ultramatter": "^0.0.4",

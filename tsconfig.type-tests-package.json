@@ -1,0 +1,10 @@
+{
+    "compilerOptions": {
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "noEmit": true,
+        "strict": true,
+        "target": "ES2022",
+        "types": []
+    },
+    "include": ["type-tests/package/*"]
+}

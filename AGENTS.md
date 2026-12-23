@@ -26,6 +26,7 @@ npm test              # build, type checks, tree shaking, ES2018 check, Node imp
 npm run test:watch    # vitest in watch mode
 npm run build         # docs then library
 npm start             # serve docs/ on :8080 (SSI's Manage dev server also uses 8080)
+npm run test:coverage # needs a build first, for the pages under docs/e2e
 ```
 
 `npm test` takes about six seconds. If it is slow, something is wrong.
@@ -73,7 +74,8 @@ npm start             # serve docs/ on :8080 (SSI's Manage dev server also uses 
 1. Bump `version` in `package.json`.
 2. `npm test` (which builds and refreshes the copies under `docs/`).
 3. Add the version's section to `docs/upgrading.md` if it is not there.
-4. Commit, tag, `npm publish`. The published package is `dist/` only.
+4. Commit, push, wait for CI, tag, `npm publish`. The published package is
+   `dist/` only.
 
 ## Where things are decided
 

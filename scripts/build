@@ -34,6 +34,10 @@ runTerser -o dist/fudgel.umd.min.js dist/fudgel.umd.js
 gzip -9 -c dist/fudgel.umd.min.js > dist/fudgel.umd.min.js.gz
 # A CommonJS entry; the .js files in dist are ES modules under "type": "module".
 cp dist/fudgel.umd.js dist/fudgel.cjs
+# TypeScript takes the .d.ts files in dist for ES modules as well. Give
+# require('fudgel') a copy that is typed as CommonJS.
+tsc --outDir dist/cjs --emitDeclarationOnly --declarationMap false
+echo '{ "type": "commonjs" }' > dist/cjs/package.json
 
 status "Build dev module"
 rollup --config rollup.dev.config.mjs
