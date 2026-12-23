@@ -15,8 +15,6 @@ export const cloneNode = (node: Node) => node.cloneNode(true) as HTMLElement;
 export const createElement: Document['createElement'] = (name: string) =>
     doc.createElement(name);
 
-export const createTextNode = (content: string) => doc.createTextNode(content);
-
 export const createComment = (content: string) => doc.createComment(content);
 
 export const createDocumentFragment = () => doc.createDocumentFragment();

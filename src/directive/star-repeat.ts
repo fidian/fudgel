@@ -1,5 +1,5 @@
 import { bind } from '../bindings.js';
-import { childScope, getScope } from '../scope.js';
+import { childScope } from '../scope.js';
 import { cloneNode } from '../elements.js';
 import { Controller } from '../controller-types.js';
 import { link, unlink } from '../link-unlink.js';
@@ -20,9 +20,8 @@ export const starRepeatDirective: StructuralDirective = (
         scopeName = matches[2];
     }
 
-    const anchorScope = getScope(anchor);
     let activeNodes: HTMLElement[] = [];
-    bind(controller, anchor, parse.js(attrValue), desired => {
+    bind(controller, anchor, parse.js(attrValue), (desired, anchorScope) => {
         // Anything that is not a positive number counts as 0
         desired > 0 || (desired = 0);
 

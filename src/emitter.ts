@@ -9,7 +9,7 @@ export class Emitter<T = string> {
     // Emits a value to all event listeners. If one listener removes a later
     // listener from the list, the later listener will still be called.
     emit(name: T, ...data: any[]) {
-        for (const cb of [...(this._m.get(name) ?? [])]) {
+        for (const cb of [...(this._m.get(name) || [])]) {
             cb(...data);
         }
     }
@@ -27,7 +27,7 @@ export class Emitter<T = string> {
     }
 
     on(name: T, callback: EmitterCallback) {
-        (this._m.get(name) ?? this._m.set(name, newSet()).get(name)!).add(callback);
+        (this._m.get(name) || this._m.set(name, newSet()).get(name)!).add(callback);
         return () => this.off(name, callback);
     }
 }

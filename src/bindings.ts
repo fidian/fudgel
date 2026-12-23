@@ -1,7 +1,7 @@
 import { Controller } from './controller-types.js';
 import { EmitterCallback } from './emitter.js';
 import { ValueProviderRoot } from './jsep.js';
-import { getScope } from './scope.js';
+import { getScope, Scope } from './scope.js';
 import { Obj, hasOwn } from './util.js';
 import { win } from './elements.js';
 import { patchSetter } from './setter.js';
@@ -36,16 +36,16 @@ const listen = (
     callback: EmitterCallback
 ) => controller[metadata]?.events.on(name, callback);
 
-// Evaluate an expression and hand its value to `apply`, now and whenever one
-// of the expression's bindings changes.
+// Evaluate an expression in the scope of `node` and hand its value to `apply`,
+// now and whenever one of the expression's bindings changes.
 export const bind = (
     controller: Controller,
     node: Node,
     [evaluate, bindingList]: ValueProviderRoot,
-    apply: (value: any) => void,
-    scope = getScope(node)
+    apply: (value: any, scope: Scope) => void
 ) => {
-    const update = () => apply(evaluate(scope, controller));
+    const scope = getScope(node);
+    const update = () => apply(evaluate(scope, controller), scope);
 
     for (const binding of bindingList) {
         const target = findBindingTarget(controller, scope, binding);

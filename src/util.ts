@@ -1,7 +1,5 @@
 export const Obj = Object;
 
-export const stringify = (x: any) => JSON.stringify(x);
-
 // Convert dashed-string to camelCaseString
 export const dashToCamel = (dashed: string) =>
     dashed.replace(/-(\p{Ll})/gu, match => match[1].toUpperCase());

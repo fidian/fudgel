@@ -31,9 +31,8 @@ export const starForDirective: StructuralDirective = (
     // What identifies an item: the track expression, evaluated with the
     // loop variables in scope, or else the iteration key.
     const track = trackValue && parse.js(trackValue);
-    const anchorScope = getScope(anchor);
     let activeNodes = new Map<any, HTMLElement>();
-    bind(controller, anchor, parse.js(attrValue), iterable => {
+    bind(controller, anchor, parse.js(attrValue), (iterable, anchorScope) => {
         let oldNodes = activeNodes;
         activeNodes = new Map();
         let lastNode: HTMLElement | Comment = anchor;

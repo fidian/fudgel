@@ -56,14 +56,8 @@ export const eventDirective: GeneralDirective = (
     const eventName = dashToCamel(rawName);
     const scope = Obj.create(getScope(node));
     const parsed = parse.js(attrValue);
-    const fn = (event: Event) => {
-        scope.$event = event;
-        parsed[0](scope, controller);
-    };
     const options: AddEventListenerOptions = {};
     const modifierSet = newSet(modifiers);
-    const checkModifier = (key: string) =>
-        modifierSet.has(key) && (modifierSet.delete(key), 1);
     let eventTarget: Node | Window | Document = node;
 
     for (const item of [
@@ -71,21 +65,21 @@ export const eventDirective: GeneralDirective = (
         'capture',
         'once',
     ] as (keyof AddEventListenerOptions)[]) {
-        if (checkModifier(item)) {
+        if (modifierSet.delete(item)) {
             (options[item] as any) = true;
         }
     }
 
-    if (checkModifier('window')) {
+    if (modifierSet.delete('window')) {
         eventTarget = win;
     }
 
-    // Do not use 'checkModifier' for 'outside' because the modifierGuards handles it
+    // Do not delete 'outside' because the modifierGuards handles it
     // during event processing.
     //
     // Be careful with this logic. We are intentionally removing 'document' if
     // it exists in the set, but preserving 'outside'.
-    if (checkModifier('document') || modifierSet.has('outside')) {
+    if (modifierSet.delete('document') || modifierSet.has('outside')) {
         eventTarget = doc;
     }
 
@@ -108,7 +102,8 @@ export const eventDirective: GeneralDirective = (
                 )(event, node, modifierSet)
             )
         ) {
-            fn(event);
+            scope.$event = event;
+            parsed[0](scope, controller);
         }
     };
 

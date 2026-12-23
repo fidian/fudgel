@@ -1,6 +1,6 @@
 import { createComment } from './elements.js';
 import { structuralDirectives } from './directive/index.js';
-import { entries, setAttribute, stringify } from './util.js';
+import { entries, setAttribute } from './util.js';
 import { StructuralDirective } from './directive/types.js';
 import { throwError } from './errors.js';
 
@@ -30,7 +30,7 @@ export const linkStructuralDirective = (
         if (directive) {
             // Create a comment anchor and insert before current node.
             const anchor = createComment(
-                `${directive[0]}=${stringify(directive[2])}`
+                `${directive[0]}=${JSON.stringify(directive[2])}`
             );
             currentNode.before(anchor);
 

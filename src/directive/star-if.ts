@@ -1,5 +1,5 @@
 import { bind } from '../bindings.js';
-import { childScope, getScope } from '../scope.js';
+import { childScope } from '../scope.js';
 import { cloneNode } from '../elements.js';
 import { Controller } from '../controller-types.js';
 import { link, unlink } from '../link-unlink.js';
@@ -12,9 +12,8 @@ export const starIfDirective: StructuralDirective = (
     source: HTMLElement,
     attrValue: string
 ) => {
-    const scope = getScope(anchor);
     let activeNode: HTMLElement | null = null;
-    bind(controller, anchor, parse.js(attrValue), value => {
+    bind(controller, anchor, parse.js(attrValue), (value, scope) => {
         if (value) {
             if (!activeNode) {
                 // Add

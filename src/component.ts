@@ -25,7 +25,6 @@ import {
     constructSheet,
     createElement,
     createTemplate,
-    createTextNode,
     createTreeWalker,
     sandboxStyleRules,
     toggleClass,
@@ -220,7 +219,7 @@ export const component = (
                     ) {
                         const s = createElement('style');
                         toggleClass(s, cssClassName, true);
-                        s.prepend(createTextNode(config.style));
+                        s.prepend(config.style);
                         ((styleParent as any).body || styleParent).prepend(s);
 
                         // A Content-Security-Policy without inline styles
