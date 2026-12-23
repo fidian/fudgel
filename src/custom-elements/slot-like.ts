@@ -45,7 +45,7 @@ import {
 import { ControllerConstructor } from '../controller-types.js';
 import { CustomElementConfigInternal } from '../custom-element-config.js';
 import { Emitter } from '../emitter.js';
-import { getAttribute, setAttribute } from '../util.js';
+import { getAttribute, Obj, setAttribute } from '../util.js';
 import { childScope, getScope, Scope } from '../scope.js';
 import { metadata } from '../symbols.js';
 import { newSet } from '../sets.js';
@@ -78,7 +78,9 @@ const needsSlotPolyfill = /*@__PURE__*/ newSet<ControllerConstructor>();
 export const defineSlotComponent = (name = 'slot-like') => {
     class SlotComponent extends HTMLElement {
         private _eventRemover?: VoidFunction;
-        private _slotInfo?: SlotInfo;
+        _slotInfo?: SlotInfo;
+        private _fallback?: DocumentFragment; // Default content while hidden
+        private _source?: DocumentFragment; // Where the children belong
 
         constructor() {
             super();
@@ -134,7 +136,18 @@ export const defineSlotComponent = (name = 'slot-like') => {
 
         private _addContent(slotInfo: SlotInfo) {
             const name = getAttribute(this, 'name') || '';
-            this.append(slotInfo.n[name] || []);
+            const content = getFragment(slotInfo, name);
+
+            if (!this._fallback) {
+                this._fallback = createDocumentFragment();
+                this._fallback.append(...this.childNodes);
+            }
+
+            // Any node counts, even a comment. Structural directives leave
+            // one in place of an element that may appear later.
+            this.append(
+                (this._source = content.firstChild ? content : this._fallback)
+            );
             this._eventRemover = slotInfo.e.on(name, () => {
                 this._removeContent(slotInfo, name);
                 this._addContent(slotInfo);
@@ -143,7 +156,7 @@ export const defineSlotComponent = (name = 'slot-like') => {
 
         private _removeContent(slotInfo: SlotInfo, oldName: string) {
             this._eventRemover!();
-            getFragment(slotInfo, oldName).append(...this.childNodes);
+            this._source!.append(...this.childNodes);
             slotInfo.e.emit(oldName);
         }
     }
@@ -159,13 +172,22 @@ export const defineSlotComponent = (name = 'slot-like') => {
                 events: controllerEvents,
             } = controller[metadata]!;
             controllerEvents.on('parse', () => {
-                // When the controller is destroyed, restore the original HTML
-                // content back to the element.
-                const originalHTML = controllerRoot.innerHTML;
-                controllerEvents.on(
-                    'destroy',
-                    () => (controllerRoot.innerHTML = originalHTML)
-                );
+                // When the controller is destroyed, give the original content
+                // back to the element. These are the same nodes, so what the
+                // outer element bound to them keeps working after a move.
+                controllerEvents.on('destroy', () => {
+                    for (const slot of controllerRoot.querySelectorAll(
+                        name
+                    ) as Iterable<SlotComponent>) {
+                        // The browser calls this too, but only later.
+                        if (slot._slotInfo == slotInfo) {
+                            slot.disconnectedCallback();
+                        }
+                    }
+
+                    controllerRoot.innerHTML = '';
+                    controllerRoot.append(...Obj.values(slotInfo.n));
+                });
 
                 // Track information necessary for the slot-like custom element
                 const slotInfo = metadataElementSlotContent(controllerRoot, {

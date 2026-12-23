@@ -12,7 +12,7 @@ type KeyedEvent = KeyboardEvent | MouseEvent | TouchEvent;
 
 // When these return truthy values, the guard will STOP and not call the callback.
 //
-// Not all modifiers make it to the modifier set. Some are entirely handled before the event handler is fired, thus those are removed. The following event modifiers are handled before the event listener is added: 'passive', 'capture', 'once', 'window', and 'document'.
+// Not all modifiers make it to the modifier set. Some are entirely handled before the event handler is fired, thus those are removed. The following event modifiers are handled outside of the guards: 'passive', 'capture', 'once', 'window', and 'document'.
 //
 // Some modifiers are processed before the event listener is set up but are still needed as a guard. These are: 'self' and 'outside'.
 type Guard = (
@@ -74,11 +74,15 @@ export const eventDirective: GeneralDirective = (
     const modifierSet = newSet(modifiers);
     let eventTarget: Node | Window | Document = node;
 
-    for (const item of ['passive', 'capture', 'once'] as const) {
+    for (const item of ['passive', 'capture'] as const) {
         if (modifierSet.delete(item)) {
             options[item] = true;
         }
     }
+
+    // Not an option for the browser, which would remove the listener after an
+    // event that another modifier rejects.
+    const once = modifierSet.delete('once');
 
     if (modifierSet.delete('window')) {
         eventTarget = win;
@@ -102,11 +106,17 @@ export const eventDirective: GeneralDirective = (
             }
         }
 
+        once && remove();
         scope.$event = event;
         parsed[0](scope, controller);
     };
 
     const names = newSet([eventName, rawName]);
+    const remove = () => {
+        for (const name of names) {
+            eventTarget.removeEventListener(name, listener, options);
+        }
+    };
 
     for (const name of names) {
         eventTarget.addEventListener(name, listener, options);
@@ -114,12 +124,6 @@ export const eventDirective: GeneralDirective = (
 
     // A listener on the window or document would otherwise outlive the
     // element, and keep firing for it, forever.
-    whenRemoved(controller, node, [
-        () => {
-            for (const name of names) {
-                eventTarget.removeEventListener(name, listener, options);
-            }
-        },
-    ]);
+    whenRemoved(controller, node, [remove]);
     setAttribute(node, attrName);
 };

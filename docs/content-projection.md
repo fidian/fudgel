@@ -24,6 +24,10 @@ You can also project multiple pieces of content into specific areas using named 
 
 **A `<slot>` in a light DOM template does nothing on its own**; the content inside the element is simply removed. There is no browser-native support for slots in the light DOM, however Fudgel can provide similar functionality. First, you need to define the custom slot-like element by calling `defineSlotComponent()` once, before defining components. After that point all components will have `<slot>` elements rewritten automatically to work as expected. This means you can keep your template looking the same whether using light DOM or shadow DOM. While developing, `fudgel/dev` warns about a `<slot>` that was not rewritten.
 
+As with the native element, content inside the `<slot>` in your template, such as `<slot name="title">Untitled</slot>`, is the default and shows only when nothing is projected there. Spaces and line breaks count as content for the unnamed slot. So do comments, which the native `<slot>` ignores.
+
+An element can be moved to another place in the page. Its projected content keeps its bindings, event listeners and typed text, while the component itself starts over with a new controller.
+
 This slot substitute doesn't work well for changing content.  Avoid using this when your content uses structural directives or otherwise adds/removes elements.
 
 <code-sample sample="samples/slot-like-example.html"></code-sample>

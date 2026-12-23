@@ -7,6 +7,16 @@ title: Upgrading (Fudgel.js)
 When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.
 
 
+## From 4.2.x to 4.3.x
+
+No code changes are needed, unless a template worked around one of these bugs.
+
+* After `defineSlotComponent()`, the default content of a `<slot>` in a light DOM template shows only when nothing is projected there, as in the shadow DOM. It used to show together with the projected content.
+* Moving a light DOM element with slots keeps the bindings, event listeners and typed text of its projected content. The content used to be rebuilt from HTML, which also broke rows that `*for` with `track` moved.
+* `@keydown.enter.once` waits for the first time Enter is pressed. Any other key used to use it up. The same goes for `.once` with `.self`, `.outside`, `.ctrl` and the other modifiers.
+* In an expression, an object may have an empty string for a key, as in `{ '': a }`. It used to make the whole expression `undefined`.
+* The library is smaller, and expressions are evaluated faster.
+
 ## From 4.1.x to 4.2.x
 
 No code changes are needed, unless a template worked around one of these bugs.
@@ -22,7 +32,6 @@ No code changes are needed, unless a template worked around one of these bugs.
 * A router that the outer router just removed no longer changes the document's title.
 * Methods and properties with names every object inherits, such as `toString()`, can be used in templates.
 * `require('fudgel')` has types under TypeScript's `node16` and `nodenext`.
-* 4.2.1: The library is smaller, and expressions are evaluated faster. In an expression, an object may have an empty string for a key, as in `{ '': a }`. It used to make the whole expression `undefined`.
 
 ## From 4.0.x to 4.1.x
 

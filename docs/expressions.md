@@ -26,7 +26,7 @@ Each expression is evaluated in the context of a scope. Scopes are layered on to
 
 Most JavaScript syntax is allowed in expressions.
 
-* Strings: `"Hello"`, `'World'`, `"escaped characters: \b \f \n \r \t \v"`
+* Strings: `"Hello"`, `'World'`, `"escaped characters: \b \f \n \r \t \v"`. Codes such as `\u00e9` and `\xe9` are not supported and show up as `u00e9` and `xe9`. Type the character itself, `'é'`. This only matters when the backslash reaches Fudgel; in a normal JavaScript string, JavaScript converts the code first.
 * Numbers: `42`, `3.14`, `3e-10`
 * Literals: `true`, `false`, `null`, `['arrays', true]`, `{"an":"object", ['works']: true}`
 * Variables: `myVar`, `myProp.childProp`, `myProp[3]`, `myProp['childProp']`

@@ -36,6 +36,18 @@ Fudgel adds a component's `style` as a `<style>` element. Under a policy that do
 
 The policy also blocks `style="..."` attributes and `<style>` elements in your template. Use classes, or bind the property, `.style="look"`, which is allowed.
 
+### Trusted Types
+
+Fudgel does not support a policy with `require-trusted-types-for 'script'`. Under one, `component()` throws "This document requires 'TrustedHTML' assignment", and so does the router. If you need that policy, add a default Trusted Types policy before you use Fudgel:
+
+```js
+if (window.trustedTypes) {
+    trustedTypes.createPolicy('default', { createHTML: html => html });
+}
+```
+
+This turns off the protection for HTML on the whole page, not only for Fudgel, so other code on the page can assign untrusted HTML again. The other parts of the Content-Security-Policy keep working.
+
 ## Light DOM
 
 <code-sample sample="samples/styling-example-light-dom.html"></code-sample>

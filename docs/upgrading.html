@@ -152,6 +152,15 @@
                 <div class="limit-width">
 <h1>Upgrading</h1>
 <p>When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.</p>
+<h2>From 4.2.x to 4.3.x</h2>
+<p>No code changes are needed, unless a template worked around one of these bugs.</p>
+<ul>
+<li>After <code>defineSlotComponent()</code>, the default content of a <code>&lt;slot&gt;</code> in a light DOM template shows only when nothing is projected there, as in the shadow DOM. It used to show together with the projected content.</li>
+<li>Moving a light DOM element with slots keeps the bindings, event listeners and typed text of its projected content. The content used to be rebuilt from HTML, which also broke rows that <code>*for</code> with <code>track</code> moved.</li>
+<li><code>@keydown.enter.once</code> waits for the first time Enter is pressed. Any other key used to use it up. The same goes for <code>.once</code> with <code>.self</code>, <code>.outside</code>, <code>.ctrl</code> and the other modifiers.</li>
+<li>In an expression, an object may have an empty string for a key, as in <code>{ &#39;&#39;: a }</code>. It used to make the whole expression <code>undefined</code>.</li>
+<li>The library is smaller, and expressions are evaluated faster.</li>
+</ul>
 <h2>From 4.1.x to 4.2.x</h2>
 <p>No code changes are needed, unless a template worked around one of these bugs.</p>
 <ul>
@@ -166,7 +175,6 @@
 <li>A router that the outer router just removed no longer changes the document&#39;s title.</li>
 <li>Methods and properties with names every object inherits, such as <code>toString()</code>, can be used in templates.</li>
 <li><code>require(&#39;fudgel&#39;)</code> has types under TypeScript&#39;s <code>node16</code> and <code>nodenext</code>.</li>
-<li>4.2.1: The library is smaller, and expressions are evaluated faster. In an expression, an object may have an empty string for a key, as in <code>{ &#39;&#39;: a }</code>. It used to make the whole expression <code>undefined</code>.</li>
 </ul>
 <h2>From 4.0.x to 4.1.x</h2>
 <p>No code changes are needed.</p>

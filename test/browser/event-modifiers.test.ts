@@ -105,3 +105,76 @@ for (const useShadow of [false, true]) {
         });
     });
 }
+
+component(
+    'once-guarded',
+    {
+        template: html`
+            <input @keydown.enter.once="hit('enter')" />
+            <i id="self" @click.self.once="hit('self')"><b id="child">x</b></i>
+            <i id="ctrl" @click.ctrl.once="hit('ctrl')">x</i>
+            <i id="outside" @click.outside.once="hit('outside')">x</i>
+            <i id="dashed" @some-event.once="hit('dashed')">x</i>
+        `,
+    },
+    class {
+        hits: string[] = [];
+
+        hit(name: string) {
+            this.hits.push(name);
+        }
+    }
+);
+
+describe('the once modifier', () => {
+    const cases: Record<string, [string, () => Event, string, () => Event]> = {
+        enter: [
+            'input',
+            () => new KeyboardEvent('keydown', { key: 'a' }),
+            'input',
+            () => new KeyboardEvent('keydown', { key: 'Enter' }),
+        ],
+        self: [
+            '#child',
+            () => new MouseEvent('click', { bubbles: true }),
+            '#self',
+            () => new MouseEvent('click', { bubbles: true }),
+        ],
+        ctrl: [
+            '#ctrl',
+            () => new MouseEvent('click'),
+            '#ctrl',
+            () => new MouseEvent('click', { ctrlKey: true }),
+        ],
+        outside: [
+            '#outside',
+            () => new MouseEvent('click', { bubbles: true }),
+            'input',
+            () => new MouseEvent('click', { bubbles: true }),
+        ],
+        dashed: [
+            '#dashed',
+            () => new Event('other'),
+            '#dashed',
+            () => new Event('some-event'),
+        ],
+    };
+
+    for (const [name, [wrong, wrongEvent, right, rightEvent]] of Object.entries(cases)) {
+        it(`waits for an event that passes the other modifiers: ${name}`, async () => {
+            await mount('<once-guarded></once-guarded>');
+            const hits = () =>
+                $('once-guarded')![metadata].hits.filter((x: string) => x == name);
+            $(wrong)!.dispatchEvent(wrongEvent());
+            expect(hits()).toEqual([]);
+            $(right)!.dispatchEvent(rightEvent());
+            $(right)!.dispatchEvent(rightEvent());
+            expect(hits()).toEqual([name]);
+
+            if (name == 'dashed') {
+                $(right)!.dispatchEvent(new Event('someEvent'));
+                expect(hits()).toEqual([name]);
+            }
+        });
+    }
+});

@@ -163,7 +163,7 @@
 <h2>Allowed Expressions and Operations</h2>
 <p>Most JavaScript syntax is allowed in expressions.</p>
 <ul>
-<li>Strings: <code>&quot;Hello&quot;</code>, <code>&#39;World&#39;</code>, <code>&quot;escaped characters: \b \f \n \r \t \v&quot;</code></li>
+<li>Strings: <code>&quot;Hello&quot;</code>, <code>&#39;World&#39;</code>, <code>&quot;escaped characters: \b \f \n \r \t \v&quot;</code>. Codes such as <code>\u00e9</code> and <code>\xe9</code> are not supported and show up as <code>u00e9</code> and <code>xe9</code>. Type the character itself, <code>&#39;é&#39;</code>. This only matters when the backslash reaches Fudgel; in a normal JavaScript string, JavaScript converts the code first.</li>
 <li>Numbers: <code>42</code>, <code>3.14</code>, <code>3e-10</code></li>
 <li>Literals: <code>true</code>, <code>false</code>, <code>null</code>, <code>[&#39;arrays&#39;, true]</code>, <code>{&quot;an&quot;:&quot;object&quot;, [&#39;works&#39;]: true}</code></li>
 <li>Variables: <code>myVar</code>, <code>myProp.childProp</code>, <code>myProp[3]</code>, <code>myProp[&#39;childProp&#39;]</code></li>

@@ -802,6 +802,10 @@ Example (samples/slot-example.html):
 
 **A `<slot>` in a light DOM template does nothing on its own**; the content inside the element is simply removed. There is no browser-native support for slots in the light DOM, however Fudgel can provide similar functionality. First, you need to define the custom slot-like element by calling `defineSlotComponent()` once, before defining components. After that point all components will have `<slot>` elements rewritten automatically to work as expected. This means you can keep your template looking the same whether using light DOM or shadow DOM. While developing, `fudgel/dev` warns about a `<slot>` that was not rewritten.
 
+As with the native element, content inside the `<slot>` in your template, such as `<slot name="title">Untitled</slot>`, is the default and shows only when nothing is projected there. Spaces and line breaks count as content for the unnamed slot. So do comments, which the native `<slot>` ignores.
+
+An element can be moved to another place in the page. Its projected content keeps its bindings, event listeners and typed text, while the component itself starts over with a new controller.
+
 This slot substitute doesn't work well for changing content.  Avoid using this when your content uses structural directives or otherwise adds/removes elements.
 
 Example (samples/slot-like-example.html):
@@ -1022,7 +1026,7 @@ Event handlers can also have modifiers, indicating what should be done with the 
 
 * `capture` - Dispatch the event to the registered listener before dispatching to any event targets beneath it in the DOM tree.
 * `document` - Bind the event to the document.
-* `once` - Invoke the listener at most once.
+* `once` - Invoke the listener at most once. Events that another modifier rejects do not count, so `@keydown.enter.once` waits for the first time Enter is pressed.
 * `outside` - Bind the event to the document and only fire when it happens from outside of the targeted element. This works inside a shadow DOM as well.
 * `passive` - Signifies that this event is passive and the developer will not call `preventDefault` on the event, allowing the engine to tweak how the event is processed.
 * `prevent` - Calls `preventDefault` on the event.
@@ -1382,7 +1386,7 @@ component('expressions-for', {
 
 Most JavaScript syntax is allowed in expressions.
 
-* Strings: `"Hello"`, `'World'`, `"escaped characters: \b \f \n \r \t \v"`
+* Strings: `"Hello"`, `'World'`, `"escaped characters: \b \f \n \r \t \v"`. Codes such as `\u00e9` and `\xe9` are not supported and show up as `u00e9` and `xe9`. Type the character itself, `'é'`. This only matters when the backslash reaches Fudgel; in a normal JavaScript string, JavaScript converts the code first.
 * Numbers: `42`, `3.14`, `3e-10`
 * Literals: `true`, `false`, `null`, `['arrays', true]`, `{"an":"object", ['works']: true}`
 * Variables: `myVar`, `myProp.childProp`, `myProp[3]`, `myProp['childProp']`
@@ -2993,6 +2997,18 @@ Fudgel adds a component's `style` as a `<style>` element. Under a policy that do
 
 The policy also blocks `style="..."` attributes and `<style>` elements in your template. Use classes, or bind the property, `.style="look"`, which is allowed.
 
+### Trusted Types
+
+Fudgel does not support a policy with `require-trusted-types-for 'script'`. Under one, `component()` throws "This document requires 'TrustedHTML' assignment", and so does the router. If you need that policy, add a default Trusted Types policy before you use Fudgel:
+
+```js
+if (window.trustedTypes) {
+    trustedTypes.createPolicy('default', { createHTML: html => html });
+}
+```
+
+This turns off the protection for HTML on the whole page, not only for Fudgel, so other code on the page can assign untrusted HTML again. The other parts of the Content-Security-Policy keep working.
+
 ## Light DOM
 
 Example (samples/styling-example-light-dom.html):
@@ -3109,6 +3125,16 @@ Source page: https://fudgel.js.org/upgrading.html
 When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.
 
 
+## From 4.2.x to 4.3.x
+
+No code changes are needed, unless a template worked around one of these bugs.
+
+* After `defineSlotComponent()`, the default content of a `<slot>` in a light DOM template shows only when nothing is projected there, as in the shadow DOM. It used to show together with the projected content.
+* Moving a light DOM element with slots keeps the bindings, event listeners and typed text of its projected content. The content used to be rebuilt from HTML, which also broke rows that `*for` with `track` moved.
+* `@keydown.enter.once` waits for the first time Enter is pressed. Any other key used to use it up. The same goes for `.once` with `.self`, `.outside`, `.ctrl` and the other modifiers.
+* In an expression, an object may have an empty string for a key, as in `{ '': a }`. It used to make the whole expression `undefined`.
+* The library is smaller, and expressions are evaluated faster.
+
 ## From 4.1.x to 4.2.x
 
 No code changes are needed, unless a template worked around one of these bugs.
@@ -3124,7 +3150,6 @@ No code changes are needed, unless a template worked around one of these bugs.
 * A router that the outer router just removed no longer changes the document's title.
 * Methods and properties with names every object inherits, such as `toString()`, can be used in templates.
 * `require('fudgel')` has types under TypeScript's `node16` and `nodenext`.
-* 4.2.1: The library is smaller, and expressions are evaluated faster. In an expression, an object may have an empty string for a key, as in `{ '': a }`. It used to make the whole expression `undefined`.
 
 ## From 4.0.x to 4.1.x
 

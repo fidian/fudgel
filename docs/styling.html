@@ -167,6 +167,13 @@
 <h2>Content-Security-Policy</h2>
 <p>Fudgel adds a component&#39;s <code>style</code> as a <code>&lt;style&gt;</code> element. Under a policy that does not allow inline styles, such as <code>style-src &#39;self&#39;</code>, the browser ignores that element and Fudgel applies the same CSS through <a href="https://developer.mozilla.org/en-US/docs/Web/API/Document/adoptedStyleSheets"><code>adoptedStyleSheets</code></a>, which the policy allows. No setting is needed, but the browser still reports the ignored elements in the console. This needs Chrome 73, Firefox 110 or Safari 16.4; without such a policy, the usual <a href="index.html">minimum versions</a> apply.</p>
 <p>The policy also blocks <code>style=&quot;...&quot;</code> attributes and <code>&lt;style&gt;</code> elements in your template. Use classes, or bind the property, <code>.style=&quot;look&quot;</code>, which is allowed.</p>
+<h3>Trusted Types</h3>
+<p>Fudgel does not support a policy with <code>require-trusted-types-for &#39;script&#39;</code>. Under one, <code>component()</code> throws &quot;This document requires &#39;TrustedHTML&#39; assignment&quot;, and so does the router. If you need that policy, add a default Trusted Types policy before you use Fudgel:</p>
+<pre><code class="language-js">if (window.trustedTypes) {
+    trustedTypes.createPolicy(&#39;default&#39;, { createHTML: html =&gt; html });
+}
+</code></pre>
+<p>This turns off the protection for HTML on the whole page, not only for Fudgel, so other code on the page can assign untrusted HTML again. The other parts of the Content-Security-Policy keep working.</p>
 <h2>Light DOM</h2>
 <p><code-sample sample="samples/styling-example-light-dom.html"></code-sample></p>
 <p>If you go into the playground and try it out, you&#39;ll see a regular button and a larger, styled button. The larger button is styled through <code>:host</code> in the component&#39;s <code>style</code> configuration. Normally that only works for Shadow DOM, but Fudgel rewrites it so there&#39;s one syntax for both Shadow DOM and Light DOM.</p>

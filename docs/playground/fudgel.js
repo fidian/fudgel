@@ -698,11 +698,14 @@ const eventDirective = (controller, node, attrValue, attrName) => {
     const options = {};
     const modifierSet = newSet(modifiers);
     let eventTarget = node;
-    for (const item of ['passive', 'capture', 'once']) {
+    for (const item of ['passive', 'capture']) {
         if (modifierSet.delete(item)) {
             options[item] = true;
         }
     }
+    // Not an option for the browser, which would remove the listener after an
+    // event that another modifier rejects.
+    const once = modifierSet.delete('once');
     if (modifierSet.delete('window')) {
         eventTarget = win;
     }
@@ -721,22 +724,22 @@ const eventDirective = (controller, node, attrValue, attrName) => {
                 return;
             }
         }
+        once && remove();
         scope.$event = event;
         parsed[0](scope, controller);
     };
     const names = newSet([eventName, rawName]);
+    const remove = () => {
+        for (const name of names) {
+            eventTarget.removeEventListener(name, listener, options);
+        }
+    };
     for (const name of names) {
         eventTarget.addEventListener(name, listener, options);
     }
     // A listener on the window or document would otherwise outlive the
     // element, and keep firing for it, forever.
-    whenRemoved(controller, node, [
-        () => {
-            for (const name of names) {
-                eventTarget.removeEventListener(name, listener, options);
-            }
-        },
-    ]);
+    whenRemoved(controller, node, [remove]);
     setAttribute(node, attrName);
 };
 
@@ -1608,7 +1611,14 @@ const defineSlotComponent = (name = 'slot-like') => {
         }
         _addContent(slotInfo) {
             const name = getAttribute(this, 'name') || '';
-            this.append(slotInfo.n[name] || []);
+            const content = getFragment(slotInfo, name);
+            if (!this._fallback) {
+                this._fallback = createDocumentFragment();
+                this._fallback.append(...this.childNodes);
+            }
+            // Any node counts, even a comment. Structural directives leave
+            // one in place of an element that may appear later.
+            this.append((this._source = content.firstChild ? content : this._fallback));
             this._eventRemover = slotInfo.e.on(name, () => {
                 this._removeContent(slotInfo, name);
                 this._addContent(slotInfo);
@@ -1616,7 +1626,7 @@ const defineSlotComponent = (name = 'slot-like') => {
         }
         _removeContent(slotInfo, oldName) {
             this._eventRemover();
-            getFragment(slotInfo, oldName).append(...this.childNodes);
+            this._source.append(...this.childNodes);
             slotInfo.e.emit(oldName);
         }
     }
@@ -1626,10 +1636,19 @@ const defineSlotComponent = (name = 'slot-like') => {
         if (needsSlotPolyfill.has(controller.constructor)) {
             const { root: controllerRoot, host: controllerHost, events: controllerEvents, } = controller[metadata];
             controllerEvents.on('parse', () => {
-                // When the controller is destroyed, restore the original HTML
-                // content back to the element.
-                const originalHTML = controllerRoot.innerHTML;
-                controllerEvents.on('destroy', () => (controllerRoot.innerHTML = originalHTML));
+                // When the controller is destroyed, give the original content
+                // back to the element. These are the same nodes, so what the
+                // outer element bound to them keeps working after a move.
+                controllerEvents.on('destroy', () => {
+                    for (const slot of controllerRoot.querySelectorAll(name)) {
+                        // The browser calls this too, but only later.
+                        if (slot._slotInfo == slotInfo) {
+                            slot.disconnectedCallback();
+                        }
+                    }
+                    controllerRoot.innerHTML = '';
+                    controllerRoot.append(...Obj.values(slotInfo.n));
+                });
                 // Track information necessary for the slot-like custom element
                 const slotInfo = metadataElementSlotContent(controllerRoot, {
                     // Event emitter

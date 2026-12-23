@@ -14,7 +14,7 @@ Event handlers can also have modifiers, indicating what should be done with the 
 
 * `capture` - Dispatch the event to the registered listener before dispatching to any event targets beneath it in the DOM tree.
 * `document` - Bind the event to the document.
-* `once` - Invoke the listener at most once.
+* `once` - Invoke the listener at most once. Events that another modifier rejects do not count, so `@keydown.enter.once` waits for the first time Enter is pressed.
 * `outside` - Bind the event to the document and only fire when it happens from outside of the targeted element. This works inside a shadow DOM as well.
 * `passive` - Signifies that this event is passive and the developer will not call `preventDefault` on the event, allowing the engine to tweak how the event is processed.
 * `prevent` - Calls `preventDefault` on the event.
