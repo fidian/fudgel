@@ -2,7 +2,6 @@ import {
     camelToDash,
     entries,
     getAttribute,
-    isString,
     setAttribute,
     isTemplate,
 } from '../util.js';
@@ -47,7 +46,7 @@ const routeAll = () => {
 const clickedLink = (e: MouseEvent) => {
     const link = e
         .composedPath()
-        .filter((n: any) => (n as HTMLElement).tagName == 'A')[0] as
+        .find((n: any) => (n as HTMLElement).tagName == 'A') as
         | HTMLAnchorElement
         | undefined;
 
@@ -76,7 +75,7 @@ const clickedLink = (e: MouseEvent) => {
         win.history.pushState(
             null,
             '',
-            `${link.pathname}${link.search}${link.hash}`
+            link.pathname + link.search + link.hash
         );
     }
 };
@@ -106,21 +105,17 @@ export class RouterComponent extends HTMLElementBase {
 
     constructor() {
         super();
-        let children = this.children;
-        let firstChild = children[0];
+        const firstChild = this.children[0];
 
         if (isTemplate(firstChild)) {
             // Use the children within the template
-            this.routes = Array.from(
-                (firstChild as HTMLTemplateElement).content.children
-            ) as HTMLElement[];
+            this.routes = [
+                ...(firstChild as HTMLTemplateElement).content.children,
+            ] as HTMLElement[];
         } else {
             // Use direct children and move elements to a document fragment
-            while (children.length > 0) {
-                const element = children[0];
-                this.routes.push(element as HTMLElement);
-                this._fragment.append(element);
-            }
+            this.routes = [...this.children] as HTMLElement[];
+            this._fragment.append(...this.routes);
         }
     }
 
@@ -187,27 +182,22 @@ export class RouterComponent extends HTMLElementBase {
         for (const routeElement of this.routes) {
             const query = getAttribute(routeElement, 'query');
             const path = getAttribute(routeElement, 'path') || '**';
-            const regexpAttr = getAttribute(routeElement, 'regexp');
-            let regexpStr = path;
-
-            if (!isString(regexpAttr)) {
-                regexpStr = path
-                    .replace(/\*+/g, match =>
-                        match.length > 1 ? '.*' : '[^/]*'
-                    )
-                    .replace(
-                        /:[^:\/]+/g,
-                        match => `(?<${match.slice(1)}>[^/]+)`
-                    );
-            }
-
-            const regexp = new RegExp(`^${regexpStr}(/.*)?$`);
-            const match = url.match(regexp);
+            const regexp = routeElement.hasAttribute('regexp')
+                ? path
+                : path
+                      .replace(/\*+/g, match =>
+                          match.length > 1 ? '.*' : '[^/]*'
+                      )
+                      .replace(
+                          /:[^:\/]+/g,
+                          match => `(?<${match.slice(1)}>[^/]+)`
+                      );
+            const match = url.match(`^${regexp}(/.*)?$`);
 
             if (match) {
                 return {
                     e: routeElement,
-                    g: entries(match.groups || {}),
+                    g: entries(match.groups),
                     q: query ? query.split(',') : [],
                 };
             }
