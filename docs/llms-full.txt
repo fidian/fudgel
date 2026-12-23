@@ -3124,6 +3124,7 @@ No code changes are needed, unless a template worked around one of these bugs.
 * A router that the outer router just removed no longer changes the document's title.
 * Methods and properties with names every object inherits, such as `toString()`, can be used in templates.
 * `require('fudgel')` has types under TypeScript's `node16` and `nodenext`.
+* 4.2.1: The library is smaller, and expressions are evaluated faster. In an expression, an object may have an empty string for a key, as in `{ '': a }`. It used to make the whole expression `undefined`.
 
 ## From 4.0.x to 4.1.x
 

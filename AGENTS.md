@@ -26,6 +26,7 @@ npm test              # build, type checks, tree shaking, ES2018 check, Node imp
 npm run test:watch    # vitest in watch mode
 npm run build         # docs then library
 npm start             # serve docs/ on :8080 (SSI's Manage dev server also uses 8080)
+npm run benchmark -- old.mjs new.mjs # compare the speed of two builds
 npm run test:coverage # needs a build first, for the pages under docs/e2e
 ```
 
@@ -42,7 +43,8 @@ npm run test:coverage # needs a build first, for the pages under docs/e2e
   `isFunction`, `newSet`) over an inline check, and the smallest form terser
   produces over the most readable one when they differ. Comments are free.
 - **ES2018 only.** The build is checked with acorn at `ecmaVersion: 2018`
-  so Safari 11.1 can parse it. TypeScript downlevels `?.` and `??`; do not
+  so Safari 11.1 can parse it. TypeScript downlevels `?.` and `??`, but to
+  long code: `a && a.b` is smaller where it means the same. Do not
   use `flatMap`, `flat`, `Object.fromEntries`, `globalThis` outside the one
   guarded fallback in `src/elements.ts`, or any other ES2019+ API.
 - **No `new Function`, no `eval`.** Expressions are parsed by `src/jsep.ts`

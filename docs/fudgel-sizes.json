@@ -1,6 +1,6 @@
 [
-{ "name": "Everything (ESM)", "minified": 18043, "gzipped": 7805 },
-{ "name": "Everything (UMD)", "minified": 18206, "gzipped": 7850 },
-{ "name": "component()", "minified": 13560, "gzipped": 6002 },
+{ "name": "Everything (ESM)", "minified": 15720, "gzipped": 7006 },
+{ "name": "Everything (UMD)", "minified": 15883, "gzipped": 7061 },
+{ "name": "component()", "minified": 11428, "gzipped": 5296 },
 { "name": "fudgel/dev (development only)", "minified": 2772, "gzipped": 1499 }
 ]
