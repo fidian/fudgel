@@ -1,4 +1,4 @@
-import { addBindings } from '../bindings.js';
+import { bind } from '../bindings.js';
 import { childScope, getScope } from '../scope.js';
 import { cloneNode, createDocumentFragment } from '../elements.js';
 import { Controller } from '../controller-types.js';
@@ -28,14 +28,12 @@ export const starForDirective: StructuralDirective = (
         trackValue = matches[4];
     }
 
-    const parsed = parse.js(attrValue);
     // What identifies an item: the track expression, evaluated with the
     // loop variables in scope, or else the iteration key.
     const track = trackValue && parse.js(trackValue);
     const anchorScope = getScope(anchor);
     let activeNodes = new Map<any, HTMLElement>();
-    const update = () => {
-        const iterable = parsed[0](anchorScope, controller) || [];
+    bind(controller, anchor, parse.js(attrValue), iterable => {
         let oldNodes = activeNodes;
         activeNodes = new Map();
         let lastNode: HTMLElement | Comment = anchor;
@@ -89,7 +87,5 @@ export const starForDirective: StructuralDirective = (
         }
 
         unlink(controller, fragment);
-    };
-    addBindings(controller, anchor, update, parsed[1], anchorScope);
-    update();
+    });
 };

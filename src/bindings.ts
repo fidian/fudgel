@@ -1,42 +1,52 @@
 import { Controller } from './controller-types.js';
-import { Scope } from './scope.js';
+import { EmitterCallback } from './emitter.js';
+import { ValueProviderRoot } from './jsep.js';
+import { getScope } from './scope.js';
 import { Obj, hasOwn } from './util.js';
 import { win } from './elements.js';
 import { patchSetter } from './setter.js';
 import { metadata } from './symbols.js';
 
-// Run `cleanup` once, when a directive removes `node` or the controller is
+// Run every cleanup once, when a directive removes `node` or the controller is
 // destroyed, and drop the listeners that were waiting for that moment.
 export const whenRemoved = (
     controller: Controller,
     node: Node,
-    cleanup: VoidFunction
+    cleanups: (VoidFunction | undefined)[]
 ) => {
-    const events = controller[metadata]?.events;
     const done = () => {
-        cleanup();
-
-        for (const remover of removers) {
-            remover?.();
+        for (const cleanup of cleanups) {
+            cleanup?.();
         }
     };
-    const removers = [
-        events?.on('unlink', (removedNode: Node) => {
+    cleanups.push(
+        listen(controller, 'unlink', (removedNode: Node) => {
             if (removedNode.contains(node)) {
                 done();
             }
         }),
-        events?.on('destroy', done),
-    ];
+        listen(controller, 'destroy', done)
+    );
 };
 
-export const addBindings = (
+// Listen for a controller's event, unless the controller was destroyed.
+const listen = (
+    controller: Controller,
+    name: string,
+    callback: EmitterCallback
+) => controller[metadata]?.events.on(name, callback);
+
+// Evaluate an expression and hand its value to `apply`, now and whenever one
+// of the expression's bindings changes.
+export const bind = (
     controller: Controller,
     node: Node,
-    callback: (thisRef: Object) => void,
-    bindingList: Iterable<string>,
-    scope: Scope
+    [evaluate, bindingList]: ValueProviderRoot,
+    apply: (value: any) => void,
+    scope = getScope(node)
 ) => {
+    const update = () => apply(evaluate(scope, controller));
+
     for (const binding of bindingList) {
         const target = findBindingTarget(controller, scope, binding);
 
@@ -44,17 +54,15 @@ export const addBindings = (
         // global, such as Math or Date, means the global. Watching it on the
         // controller would define it there and shadow the global with
         // undefined.
-        if (!(binding in target) && binding in win) {
-            continue;
+        if (binding in target || !(binding in win)) {
+            whenRemoved(controller, node, [
+                patchSetter(target, binding, update),
+                listen(controller, 'update', update),
+            ]);
         }
-
-        const unpatch = patchSetter(target, binding, callback);
-        const offUpdate = controller[metadata]?.events.on('update', callback);
-        whenRemoved(controller, node, () => {
-            unpatch();
-            offUpdate?.();
-        });
     }
+
+    update();
 };
 
 const findBindingTarget = (

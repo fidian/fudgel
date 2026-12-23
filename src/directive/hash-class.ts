@@ -1,8 +1,7 @@
-import { addBindings } from '../bindings.js';
+import { bind } from '../bindings.js';
 import { Controller } from '../controller-types.js';
 import { entries, setAttribute } from '../util.js';
 import { GeneralDirective } from './types.js';
-import { getScope } from '../scope.js';
 import { parse } from '../parse.js';
 import { toggleClass } from '../elements.js';
 
@@ -12,17 +11,13 @@ export const hashClassDirective: GeneralDirective = (
     attrValue: string,
     attrName: string
 ) => {
-    const parsed = parse.js(attrValue);
-    const scope = getScope(node);
-    const update = () => {
-        for (const [key, value] of entries(parsed[0](scope, controller))) {
+    bind(controller, node, parse.js(attrValue), classes => {
+        for (const [key, value] of entries(classes)) {
             // value can be undefined, but in this context it should be forced
             // to be a boolean. An undefined value here means to remove the
             // class, not toggle the class.
             toggleClass(node, key, !!value);
         }
-    };
-    addBindings(controller, node, update, parsed[1], scope);
-    update();
+    });
     setAttribute(node, attrName);
 };

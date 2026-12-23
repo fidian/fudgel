@@ -120,10 +120,12 @@ export const eventDirective: GeneralDirective = (
 
     // A listener on the window or document would otherwise outlive the
     // element, and keep firing for it, forever.
-    whenRemoved(controller, node, () => {
-        for (const name of names) {
-            eventTarget.removeEventListener(name, listener, options);
-        }
-    });
+    whenRemoved(controller, node, [
+        () => {
+            for (const name of names) {
+                eventTarget.removeEventListener(name, listener, options);
+            }
+        },
+    ]);
     setAttribute(node, attrName);
 };
