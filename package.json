@@ -25,6 +25,7 @@
         "url": "https://github.com/fidian/fudgel/issues"
     },
     "scripts": {
+        "benchmark": "scripts/benchmark",
         "build": "npm run build:docs && npm run build:lib",
         "build:docs": "scripts/build-docs",
         "build:lib": "scripts/build",

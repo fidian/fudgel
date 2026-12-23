@@ -1,0 +1,316 @@
+#!/usr/bin/env node
+// Compare the speed of builds of the library in Chromium.
+//
+//     scripts/benchmark OLD.mjs NEW.mjs [rounds, 6]
+//
+// Both builds are loaded in one page, each in a frame of its own, and take
+// turns running a scenario, so drift in the machine's speed hits both alike.
+// Each pair of runs gives a ratio. The table shows the median time of each
+// build, the median ratio, and a 95% confidence interval for it. When the
+// interval includes 0 the builds cannot be told apart. Pass the same file
+// twice to see the noise. Every round starts over in a fresh page.
+import { readFile } from 'node:fs/promises';
+import { chromium } from 'playwright';
+
+const [oldFile, newFile, rounds = '6'] = process.argv.slice(2);
+
+if (!newFile) {
+    console.error('Usage: scripts/benchmark OLD.mjs NEW.mjs [rounds]');
+    process.exit(1);
+}
+
+// Runs in each frame. Collects the scenarios for `compare` to run.
+const prepare = async () => {
+    const { component, metadata, parse } = await import(
+        './fudgel.mjs'
+    );
+    const { body } = document;
+    const settle = () => new Promise(resolve => setTimeout(resolve));
+    const scenarios = (window.scenarios = {});
+
+    // `run` returns the milliseconds that count.
+    const scenario = (name, run) => {
+        scenarios[name] = run;
+    };
+    const time = fn => {
+        const start = performance.now();
+        fn();
+        return performance.now() - start;
+    };
+
+    component(
+        'bench-item',
+        {
+            prop: ['item', 'selected'],
+            attr: ['label'],
+            style: ':host { display: block } .name, b { color: red }',
+            template: `<p #class="{ on: selected, off: !selected }" title="{{label}}">
+                <b class="name">{{item.name}}</b> {{item.count * 2 + 1}}
+                <i *if="item.count > 3">{{ selected ? 'yes' : 'no' }}</i>
+                <button @click="pick(item)">Pick</button></p>`,
+        },
+        class {
+            item = { name: 'none', count: 5 };
+            selected = false;
+            label = '';
+            pick() {}
+        }
+    );
+
+    const stage = document.createElement('div');
+    body.append(stage);
+
+    // First render: create, connect and link 300 elements.
+    scenario('first render', async () => {
+        const start = performance.now();
+        for (let i = 0; i < 300; i += 1) {
+            const element = document.createElement('bench-item');
+            element.setAttribute('label', `n${i}`);
+            stage.append(element);
+        }
+        // Rendering happens in a microtask for each element.
+        await Promise.resolve();
+        await Promise.resolve();
+        const spent = performance.now() - start;
+        if (!stage.lastChild.querySelector('i')) throw new Error('not rendered');
+        stage.innerHTML = '';
+        await settle();
+        return spent;
+    });
+
+    // Defining a component: scoping its style, preparing its template.
+    let tag = 0;
+    scenario('define', () =>
+        time(() => {
+            for (let i = 0; i < 50; i += 1) {
+                component(`bench-define-${(tag += 1)}`, {
+                    attr: ['one', 'twoWords'],
+                    style: ':host { color: red } a, b:hover::before { top: 0 } @media print { p { top: 0 } }',
+                    template: '<p class="a"><b>{{one}}</b><i>{{twoWords}}</i></p>',
+                });
+            }
+        })
+    );
+
+    // Updates: property to text, attribute, class and *if.
+    const updated = document.createElement('bench-item');
+    body.append(updated);
+    await settle();
+    scenario('update', () =>
+        time(() => {
+            for (let i = 0; i < 3000; i += 1) {
+                updated.item = { name: `name ${i}`, count: i % 8 };
+                updated.selected = i % 2 == 0;
+                updated[metadata].label = `label ${i}`;
+            }
+        })
+    );
+
+    // Lists
+    component(
+        'bench-list',
+        {
+            template: `<ul><li *for="row of rows track row.id" #class="{ odd: key % 2 }">
+                <b>{{row.id}}</b> {{row.text}}</li></ul>`,
+        },
+        class {
+            rows = [];
+        }
+    );
+    const listElement = document.createElement('bench-list');
+    body.append(listElement);
+    await settle();
+    const list = listElement[metadata];
+    const makeRows = (count, text) =>
+        Array.from({ length: count }, (_, id) => ({ id, text: text + id }));
+    const count = () => listElement.querySelectorAll('li').length;
+
+    scenario('*for create', () => {
+        list.rows = [];
+        const rows = makeRows(500, 'a');
+        const spent = time(() => (list.rows = rows));
+        if (count() != 500) throw new Error('list not rendered');
+        return spent;
+    });
+    scenario('*for update', i => {
+        const rounds = [1, 2, 3, 4].map(n => makeRows(500, `run ${i} ${n} `));
+        return time(() => {
+            for (const rows of rounds) {
+                list.rows = rows;
+            }
+        });
+    });
+    scenario('*for reorder', () => {
+        const forward = list.rows.slice();
+        const backward = forward.slice().reverse();
+        return time(() => {
+            for (const rows of [backward, forward, backward, forward]) {
+                list.rows = rows;
+            }
+        });
+    });
+    scenario('*for remove', () => {
+        list.rows = makeRows(500, 'b');
+        const spent = time(() => (list.rows = []));
+        if (count()) throw new Error('list not removed');
+        return spent;
+    });
+
+    // Events: a plain listener, one with modifiers and one for a key.
+    let heard = 0;
+    component(
+        'bench-events',
+        {
+            template: `<button @click="hear($event, 1)">a</button>
+                <button @click.stop.prevent.ctrl="hear($event, 1)">b</button>
+                <input @keydown.arrow-left="hear($event, 1)">`,
+        },
+        class {
+            hear(_event, amount) {
+                heard += amount;
+            }
+        }
+    );
+    const eventElement = document.createElement('bench-events');
+    body.append(eventElement);
+    await settle();
+    const [plain, modified, input] = eventElement.children;
+    scenario('events', () => {
+        heard = 0;
+        const spent = time(() => {
+            for (let i = 0; i < 2000; i += 1) {
+                plain.dispatchEvent(new MouseEvent('click'));
+                modified.dispatchEvent(new MouseEvent('click', { ctrlKey: true }));
+                input.dispatchEvent(
+                    new KeyboardEvent('keydown', { key: 'ArrowLeft' })
+                );
+            }
+        });
+        if (heard != 6000) throw new Error(`heard ${heard}`);
+        return spent;
+    });
+
+    // Expressions on their own, where a slower parser or evaluator shows up
+    // without the DOM around it. A new number each time defeats the cache.
+    let unique = 0;
+    scenario('parse', () =>
+        time(() => {
+            for (let i = 0; i < 1000; i += 1) {
+                unique += 1;
+                parse.js(`a.b?.c[${unique}] + fn('text', x * 2, [1, 2]) ** 3`);
+                parse.js(`{ one: a && b == ${unique}, 'two': !c || d, three }`);
+                parse.js(`value${unique} >= 1.5e3 ? longerName.toString() : null`);
+            }
+        })
+    );
+    const expressions = [
+        'a.b.c + a.b.d * 3 - 1',
+        'flag && n > 3 || n === 0 ?? 1',
+        'fn(n, a.b.c) + a?.b?.["d"]',
+        '{ on: flag, off: !flag, list: [n, 2, "x"] }',
+        'n % 2 == 0 ? a.b.c : a.b.d',
+    ].map(text => parse.js(text)[0]);
+    const scope = Object.create(null, { n: { value: 7, enumerable: true } });
+    const controller = {
+        a: { b: { c: 2, d: 5 } },
+        flag: true,
+        fn: (x, y) => x + y,
+    };
+    scenario('evaluate', () =>
+        time(() => {
+            for (let i = 0; i < 10000; i += 1) {
+                for (const evaluate of expressions) {
+                    evaluate(scope, controller);
+                }
+            }
+        })
+    );
+};
+
+// Runs in the page that holds the frames. Returns pairs of times by name.
+const compare = async round => {
+    const builds = [0, 1].map(which => window.frames[which].scenarios);
+    const results = {};
+
+    for (const name of Object.keys(builds[0])) {
+        results[name] = [];
+        globalThis.gc?.();
+
+        // The first runs warm up.
+        for (let i = -5; i < 12; i += 1) {
+            const pair = [];
+
+            for (const which of (i + round) % 2 ? [0, 1] : [1, 0]) {
+                globalThis.gc?.({ type: 'minor' });
+                pair[which] = await builds[which][name](i);
+            }
+
+            i < 0 || results[name].push(pair);
+        }
+    }
+
+    return results;
+};
+
+const browser = await chromium.launch({
+    args: ['--js-flags=--expose-gc'],
+});
+const sources = [await readFile(oldFile, 'utf8'), await readFile(newFile, 'utf8')];
+const samples = {};
+
+for (let round = 0; round < +rounds; round += 1) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    // An isolated page gets a finer clock.
+    const headers = {
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cross-Origin-Embedder-Policy': 'require-corp',
+    };
+    await page.route('http://localhost/**', route => {
+        const [, which, file] = new URL(route.request().url()).pathname.split('/');
+        const frames = '<iframe src="/0/"></iframe><iframe src="/1/"></iframe>';
+
+        return route.fulfill(
+            file
+                ? { contentType: 'text/javascript', body: sources[which], headers }
+                : {
+                      contentType: 'text/html',
+                      body: `<!DOCTYPE html><body>${which ? '' : frames}</body>`,
+                      headers,
+                  }
+        );
+    });
+    await page.goto('http://localhost/');
+
+    for (const frame of page.mainFrame().childFrames()) {
+        await frame.evaluate(prepare);
+    }
+
+    for (const [name, pairs] of Object.entries(await page.evaluate(compare, round))) {
+        (samples[name] = samples[name] || []).push(...pairs);
+    }
+
+    await context.close();
+}
+
+await browser.close();
+
+const median = list => [...list].sort((a, b) => a - b)[list.length >> 1];
+const percent = x => `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`;
+const table = {};
+
+for (const [name, pairs] of Object.entries(samples)) {
+    const ratios = pairs.map(([before, after]) => after / before - 1);
+    // Bootstrap: how much the median moves when the pairs are resampled.
+    const medians = Array.from({ length: 2000 }, () =>
+        median(ratios.map(() => ratios[Math.floor(Math.random() * ratios.length)]))
+    ).sort((a, b) => a - b);
+    table[name] = {
+        'old ms': +median(pairs.map(pair => pair[0])).toFixed(2),
+        'new ms': +median(pairs.map(pair => pair[1])).toFixed(2),
+        change: percent(median(ratios)),
+        '95% interval': `${percent(medians[50])} to ${percent(medians[1949])}`,
+    };
+}
+
+console.table(table);
