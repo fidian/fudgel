@@ -49,7 +49,7 @@ export const appendChild = (parent: Node, child: Node) =>
 // object. Only a real iterable is trusted to have an entries() method; a
 // plain object may carry any key, including one called "entries".
 export const entries = (x: any) =>
-    isFunction(x?.[Symbol.iterator])
+    isFunction(x && x[Symbol.iterator])
         ? // Map, Set, Array and NodeList have entries(); spread the rest.
           (isFunction(x.entries) ? x : [...x]).entries()
         : Obj.entries(x || {});

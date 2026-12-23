@@ -185,6 +185,7 @@ export class RouterComponent extends HTMLElementBase {
 
     private _match(url: string): MatchedRoute | undefined {
         for (const routeElement of this.routes) {
+            const query = getAttribute(routeElement, 'query');
             const path = getAttribute(routeElement, 'path') || '**';
             const regexpAttr = getAttribute(routeElement, 'regexp');
             let regexpStr = path;
@@ -207,7 +208,7 @@ export class RouterComponent extends HTMLElementBase {
                 return {
                     e: routeElement,
                     g: entries(match.groups || {}),
-                    q: getAttribute(routeElement, 'query')?.split(',') || [],
+                    q: query ? query.split(',') : [],
                 };
             }
         }

@@ -38,17 +38,17 @@ const parseText = (
     for (let i = 1; i < chunks.length; i += 2) {
         const parsed = parse.js(chunks[i]);
         chunks[i] = parsed[0];
-        binds = newSet(binds, parsed[1]);
+        binds = newSet([...binds, ...parsed[1]]);
     }
 
     return [
         (...roots) => {
             // join() turns null and undefined into nothing
             const values = chunks.map((x, i) => (i % 2 ? x(...roots) : x));
-            const first = values[1] ?? false;
+            const first = values[1];
 
-            return keepBoolean && first === !!first
-                ? first
+            return keepBoolean && (first == null || first === !!first)
+                ? !!first
                 : values.join('');
         },
         binds,

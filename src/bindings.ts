@@ -16,7 +16,7 @@ export const whenRemoved = (
 ) => {
     const done = () => {
         for (const cleanup of cleanups) {
-            cleanup?.();
+            cleanup && cleanup();
         }
     };
     cleanups.push(
@@ -34,7 +34,7 @@ const listen = (
     controller: Controller,
     name: string,
     callback: EmitterCallback
-) => controller[metadata]?.events.on(name, callback);
+) => controller[metadata] && controller[metadata].events.on(name, callback);
 
 // Evaluate an expression in the scope of `node` and hand its value to `apply`,
 // now and whenever one of the expression's bindings changes.

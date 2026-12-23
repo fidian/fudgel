@@ -14,7 +14,7 @@ export const linkElementNode = (
             generalDirectives[attrName[0]] ||
             generalDirectives[''];
 
-        applyDirective?.(
+        applyDirective && applyDirective(
             controller,
             currentNode,
             attr.value,

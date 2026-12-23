@@ -58,6 +58,9 @@ const unaryOps: {
     typeof: arg => roots => typeof arg(roots),
 };
 
+const nullish = (value: any, roots: Roots, right: ValueProvider) =>
+    value == null ? right(roots) : value;
+
 // The result of these operators can be a function, but not a method:
 // `(a.b || c)()` has no context.
 const withoutContext = (roots: Roots, value: any) => {
@@ -82,7 +85,7 @@ const binaryOps: { [key: string]: BinaryOp } = {
     // 1 Skip: , (comma)
     // 2 Skip: ...x, yield, =>, x?y:z, assignments
     '||': [3, (left, right) => roots => withoutContext(roots, left(roots) || right(roots))],
-    '??': [3, (left, right) => roots => withoutContext(roots, left(roots) ?? right(roots))],
+    '??': [3, (left, right) => roots => withoutContext(roots, nullish(left(roots), roots, right))],
     '&&': [4, (left, right) => roots => withoutContext(roots, left(roots) && right(roots))],
     '|': [5, (left, right) => roots => left(roots) | right(roots)], // After ||
     '^': [6, (left, right) => roots => left(roots) ^ right(roots)],

@@ -64,6 +64,6 @@ export const lifecycle = (
     ...args: any[]
 ) => {
     events.emit(stage, controller, ...args);
-    controller[metadata]?.events.emit(stage, ...args);
+    controller[metadata] && controller[metadata].events.emit(stage, ...args);
     controller[`on${stage[0].toUpperCase()}${stage.slice(1)}`]?.(...args);
 };

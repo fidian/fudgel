@@ -226,7 +226,10 @@ export const component = (
                         if (!s.sheet) {
                             adopted = adopted || constructSheet(config.style);
                             styleParent.adoptedStyleSheets = [
-                                ...newSet(styleParent.adoptedStyleSheets, [adopted]),
+                                ...newSet([
+                                    ...styleParent.adoptedStyleSheets,
+                                    adopted,
+                                ]),
                             ];
                         }
                     }

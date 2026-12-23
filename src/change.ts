@@ -4,7 +4,7 @@ import { metadata } from "./symbols.js";
 
 export const change = (controller: Controller | undefined, propertyName: string, newValue: any) => {
     // Only allow the change if the controller is still active
-    if (controller?.[metadata]) {
+    if (controller && controller[metadata]) {
         const oldValue = controller[propertyName];
 
         if (oldValue !== newValue) {

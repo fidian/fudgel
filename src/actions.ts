@@ -10,7 +10,7 @@ export const emit = (
     detail?: any,
     customEventInit: CustomEventInit = {}
 ) => {
-    const e = source instanceof Element ? source : source[metadata]?.host;
+    const e = source instanceof Element ? source : source[metadata] && source[metadata].host;
 
     if (e) {
         e.dispatchEvent(
@@ -45,10 +45,7 @@ const updateController = (
     const { attr, prop } = controller[metadata]!;
 
     // Only trigger updates once per property, so deduplicate names here
-    for (const name of newSet(
-        prop,
-        attr,
-    )) {
+    for (const name of newSet([...prop, ...attr])) {
         lifecycle(controller, 'change',
             name,
             (controller as any)[name],
@@ -57,5 +54,5 @@ const updateController = (
     }
 
     // Update all bound functions
-    controller[metadata]?.events.emit('update');
+    controller[metadata] && controller[metadata].events.emit('update');
 };
