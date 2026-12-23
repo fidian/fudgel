@@ -13,8 +13,6 @@ export const camelToDash = (camel: string) =>
 export const pascalToDash = (pascal: string) =>
     camelToDash(pascal.replace(/^\p{Lu}/gu, match => match.toLowerCase()));
 
-export const toString = <T>(value: T) => `${value ?? ''}`;
-
 export const isString = (x: any) => typeof x == 'string';
 
 export const isFunction = (x: any) => typeof x == 'function';

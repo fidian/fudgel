@@ -34,6 +34,6 @@ export const addDirective = (
     name: string,
     directive: GeneralDirective | StructuralDirective
 ) =>
-    (name.charAt(0) == '*'
+    (name[0] == '*'
         ? structuralDirectives
         : generalDirectives)[name] = directive;

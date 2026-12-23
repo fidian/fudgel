@@ -1,4 +1,3 @@
-import { isFunction, toString } from './util.js';
 import { jsep, ValueProviderRoot } from './jsep.js';
 import { newSet } from './sets.js';
 
@@ -14,85 +13,54 @@ const memoize = <IN, OUT>(fn: (arg: IN) => OUT): ((arg: IN) => OUT) => {
 
 
 /**
- * Split text with embedded expressions wrapped in {{ and }}.
+ * Parse text with embedded expressions wrapped in {{ and }}.
  *
- * Returns null if no expressions found.
+ * Returns null if no expressions found. Otherwise returns a function that
+ * takes root objects and generates the string, and the set of binding strings.
  *
- * Returns an array of two elements otherwise.
- * [0] is an array that alternates between strings and functions to generate content.
- * [1] is a set of binding strings.
+ * With `keepBoolean`, text that is one expression and nothing else may also
+ * return a boolean. Null and undefined then become false.
  */
-const splitText = (text: string): null | [any[], Set<string>] => {
-    const textChunks = text.split(/{{(.*?)}}/s);
+const parseText = (
+    text: string,
+    keepBoolean?: boolean
+): ValueProviderRoot | null => {
+    // Alternates between literal text and expressions
+    const chunks: any[] = text.split(/{{(.*?)}}/s);
 
-    if (textChunks.length < 2) {
+    if (chunks.length < 2) {
         return null;
     }
 
-    const result: any[] = [];
-    let isJs = false;
     let binds = newSet<string>();
+    keepBoolean = keepBoolean && chunks.length == 3 && !chunks[0] && !chunks[2];
 
-    for (const textChunk of textChunks) {
-        if (isJs) {
-            const parsed = parse.js(textChunk);
-            result.push(parsed[0]);
-            binds = newSet(binds, parsed[1]);
-        } else {
-            result.push(textChunk);
-        }
-
-        isJs = !isJs;
+    for (let i = 1; i < chunks.length; i += 2) {
+        const parsed = parse.js(chunks[i]);
+        chunks[i] = parsed[0];
+        binds = newSet(binds, parsed[1]);
     }
 
-    return [result, binds];
+    return [
+        (...roots) => {
+            // join() turns null and undefined into nothing
+            const values = chunks.map((x, i) => (i % 2 ? x(...roots) : x));
+            const first = values[1] ?? false;
+
+            return keepBoolean && first === !!first
+                ? first
+                : values.join('');
+        },
+        binds,
+    ];
 };
-
-const assembleCall = (
-    splitResult: null | [any[], Set<string>]
-): ValueProviderRoot | null =>
-    splitResult
-        ? [
-              (...roots: object[]) =>
-                  splitResult[0]
-                      .map(x => toString(isFunction(x) ? x(...roots) : x))
-                      .join(''),
-              splitResult[1],
-          ]
-        : null;
-
-// Same as parseText, but allows boolean values to be returned.
-// See parseText
-const parseAttr = (text: string): ValueProviderRoot | null => {
-    const splitResult = splitText(text);
-    const first = splitResult?.[0];
-
-    if (first?.length == 3 && first[0] == '' && first[2] == '') {
-        return [
-            (...roots: object[]) => {
-                const x = first[1](...roots) ?? false;
-
-                return x === !!x ? x : toString(x);
-            },
-            splitResult![1],
-        ];
-    }
-
-    return assembleCall(splitResult);
-};
-
-// Parses a string containing expressions wrapped in braces
-// Produces an array. [0] is a function that takes a root object and returns
-// the generated string. [1] is the list of bindings as an array of strings.
-const parseText = (text: string): ValueProviderRoot | null =>
-    assembleCall(splitText(text));
 
 // Parsing functions with memoization for speed.
 // Either returns null for an unparsable string or a ValueProviderRoot.
 // ValueProviderRoot is an array where [0] is a function that takes a root object
 // and returns a value, and [1] is an array of binding strings.
 export const parse = {
-    attr: memoize(parseAttr), // Like .text() but can also return booleans
+    attr: memoize((text: string) => parseText(text, true)), // Like .text() but can also return booleans
     js: memoize(jsep), // Parses JavaScript and returns any value
-    text: memoize(parseText), // Returns string values
+    text: memoize((text: string) => parseText(text)), // Returns string values
 };

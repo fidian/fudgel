@@ -296,18 +296,19 @@ export const component = (
 };
 
 const scopeStyleRule = (
-    rule: CSSRule,
+    rule: CSSStyleRule,
     tagForScope: string,
     className: string,
     useShadow?: boolean
 ) => {
-    const styleRule = rule as CSSStyleRule;
-    const original = styleRule.selectorText;
+    // Only a style rule has a selector.
+    const original: string | undefined = rule.selectorText;
 
     if (original) {
         // Split on the commas between selectors, not the ones inside :is(),
         // :not() or an attribute value, then scope each selector.
-        const scoped = (original.match(/(?:\([^)]*\)|\[[^\]]*\]|[^,])+/g) || [])
+        const scoped = original
+            .match(/(?:\([^)]*\)|\[[^\]]*\]|[^,])+/g)!
             .map(selector => {
                 // A pseudo-element must stay last, so the scoping class goes
                 // before it. (The browser has already serialized the legacy
@@ -342,19 +343,19 @@ const scopeStyleRule = (
                 );
             })
             .join(',');
-        styleRule.selectorText = scoped;
+        rule.selectorText = scoped;
 
         // The browser ignores a selector it cannot parse, which would leave
         // the rule exactly as written and applying to the whole page.
-        if (scoped != original && styleRule.selectorText == original) {
+        if (scoped != original && rule.selectorText == original) {
             console.error(`Unable to scope selector: ${scoped}`);
         }
 
         tagForScope = ''; // Don't need to scope children selectors
     }
 
-    for (const childRule of (rule as CSSGroupingRule).cssRules ?? []) {
-        scopeStyleRule(childRule, tagForScope, className, useShadow);
+    for (const childRule of rule.cssRules || []) {
+        scopeStyleRule(childRule as CSSStyleRule, tagForScope, className, useShadow);
     }
 
     return rule.cssText;
@@ -368,5 +369,5 @@ export const scopeStyle = (
     useShadow?: boolean
 ) =>
     [...sandboxStyleRules(style)]
-        .map(rule => scopeStyleRule(rule, tag, className, useShadow))
+        .map(rule => scopeStyleRule(rule as CSSStyleRule, tag, className, useShadow))
         .join('');
