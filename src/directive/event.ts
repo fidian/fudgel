@@ -15,10 +15,13 @@ type KeyedEvent = KeyboardEvent | MouseEvent | TouchEvent;
 // Not all modifiers make it to the modifier set. Some are entirely handled before the event handler is fired, thus those are removed. The following event modifiers are handled before the event listener is added: 'passive', 'capture', 'once', 'window', and 'document'.
 //
 // Some modifiers are processed before the event listener is set up but are still needed as a guard. These are: 'self' and 'outside'.
-const modifierGuards: Record<
-    string,
-    (e: Event, node: HTMLElement, modifierSet: Set<string>) => void | boolean
-> = {
+type Guard = (
+    e: Event,
+    node: HTMLElement,
+    modifierSet: Set<string>,
+    modifier: string
+) => void | boolean;
+const modifierGuards: Record<string, Guard> = {
     // Actions
     stop: e => e.stopPropagation(),
     prevent: e => e.preventDefault(),
@@ -34,13 +37,24 @@ const modifierGuards: Record<
     shift: e => !(e as KeyedEvent).shiftKey,
     alt: e => !(e as KeyedEvent).altKey,
     meta: e => !(e as KeyedEvent).metaKey,
-    left: e => (e as MouseEvent).button !== 0,
-    middle: e => (e as MouseEvent).button !== 1,
-    right: e => (e as MouseEvent).button !== 2,
+    left: e => (e as MouseEvent).button != 0,
+    middle: e => (e as MouseEvent).button != 1,
+    right: e => (e as MouseEvent).button != 2,
     exact: (e, _node, modifierSet) =>
         ['ctrl', 'shift', 'alt', 'meta'].some(
             m => (e as any)[`${m}Key`] && !modifierSet.has(m)
         ),
+};
+
+// Any other modifier is the name or the code of a key.
+const keyGuard: Guard = (e, _node, _modifierSet, modifier) => {
+    // Browsers dispatch key events without a key when they fill in a form.
+    const key = (e as KeyboardEvent).key || '';
+    const code = modifier.match(/^code-(\d+)$/);
+
+    return code
+        ? key != String.fromCodePoint(+code[1])
+        : (key == ' ' ? 'space' : pascalToDash(key)) != modifier;
 };
 
 export const eventDirective: GeneralDirective = (
@@ -60,13 +74,9 @@ export const eventDirective: GeneralDirective = (
     const modifierSet = newSet(modifiers);
     let eventTarget: Node | Window | Document = node;
 
-    for (const item of [
-        'passive',
-        'capture',
-        'once',
-    ] as (keyof AddEventListenerOptions)[]) {
+    for (const item of ['passive', 'capture', 'once'] as const) {
         if (modifierSet.delete(item)) {
-            (options[item] as any) = true;
+            options[item] = true;
         }
     }
 
@@ -84,27 +94,16 @@ export const eventDirective: GeneralDirective = (
     }
 
     const listener = (event: Event) => {
-        if (
-            ![...modifierSet].some(modifier =>
-                (
-                    modifierGuards[modifier] ||
-                    ((e: Event) => {
-                        // Browsers dispatch key events without a key when
-                        // they fill in a form.
-                        const key = (e as KeyboardEvent).key || '';
-                        const code = modifier.match(/^code-(\d+)$/);
+        for (const modifier of modifierSet) {
+            const guard = modifierGuards[modifier] || keyGuard;
 
-                        return code
-                            ? key != String.fromCodePoint(+code[1])
-                            : (key == ' ' ? 'space' : pascalToDash(key)) !=
-                                  modifier;
-                    })
-                )(event, node, modifierSet)
-            )
-        ) {
-            scope.$event = event;
-            parsed[0](scope, controller);
+            if (guard(event, node, modifierSet, modifier)) {
+                return;
+            }
         }
+
+        scope.$event = event;
+        parsed[0](scope, controller);
     };
 
     const names = newSet([eventName, rawName]);
