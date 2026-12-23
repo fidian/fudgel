@@ -1,12 +1,11 @@
 import { shorthandWeakMap } from './maps.js';
 import { newSet } from './sets.js';
 
-export interface MutationObserverInfo {
-    o?: MutationObserver;
-    s: Set<VoidFunction>;
-}
-
-const metadataMutationObserver = shorthandWeakMap<Node, MutationObserverInfo>();
+// The observer of a root and the checks to run when nodes are added to it.
+const rootObservers = shorthandWeakMap<
+    Node,
+    [MutationObserver, Set<VoidFunction>]
+>();
 const DOMContentLoaded = 'DOMContentLoaded';
 
 // When web components are added dynamically, they are automatically ready.
@@ -49,64 +48,38 @@ export const whenParsed = (
         // queueMicrotask isn't supported widely enough yet.
         Promise.resolve().then(callback);
     } else {
-        // Watch the document or document fragment for changes.
-        const unobserve = observe(
-            ownerDocument,
-            element,
-            (isLoaded: boolean) => {
-                if (isLoaded || isReady()) {
-                    unobserve();
-                    callback();
-                }
+        // Watch for node changes anywhere in the root. When the document
+        // loads, the element is ready no matter what.
+        const mutationRoot = element.getRootNode();
+        let info = rootObservers(mutationRoot);
+
+        if (!info) {
+            const checks = newSet<VoidFunction>();
+            info = rootObservers(mutationRoot, [
+                new MutationObserver(() => {
+                    for (const cb of [...checks]) {
+                        cb();
+                    }
+                }),
+                checks,
+            ]);
+        }
+
+        const [observer, checks] = info;
+        const check = (loaded?: Event) => {
+            if (loaded || isReady()) {
+                ownerDocument.removeEventListener(DOMContentLoaded, check);
+                checks.delete(check);
+                checks.size || observer.disconnect();
+                callback();
             }
-        );
-    }
-};
-
-// Watch the root of a document for node changes anywhere in the tree. Also,
-// fire the callback when the document loads.
-const observe = (
-    doc: Document,
-    element: Node,
-    callback: (isLoaded: boolean) => void
-) => {
-    // When the document loads, the element is ready
-    const onLoad = () => {
-        callback(true);
-    };
-    doc.addEventListener(DOMContentLoaded, onLoad);
-
-    // Watch the DOM for any changes
-    const mutationRoot = element.getRootNode();
-    const info =
-        metadataMutationObserver(mutationRoot) ||
-        metadataMutationObserver(mutationRoot, {
-            s: newSet<VoidFunction>(),
-        });
-    const onMutation = () => {
-        callback(false);
-    };
-    info.s.add(onMutation);
-
-    if (!info.o) {
-        info.o = new MutationObserver(() => {
-            for (const cb of [...info.s]) {
-                cb();
-            }
-        });
-        info.o.observe(mutationRoot, {
+        };
+        ownerDocument.addEventListener(DOMContentLoaded, check);
+        checks.add(check);
+        // Observing the same root again changes nothing.
+        observer.observe(mutationRoot, {
             childList: true,
             subtree: true,
         });
     }
-
-    return () => {
-        info.s.delete(onMutation);
-        doc.removeEventListener(DOMContentLoaded, onLoad);
-
-        if (!info.s.size) {
-            info.o!.disconnect();
-            delete info.o;
-        }
-    };
 };

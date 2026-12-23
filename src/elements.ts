@@ -15,11 +15,14 @@ export const cloneNode = (node: Node) => node.cloneNode(true) as HTMLElement;
 export const createElement: Document['createElement'] = (name: string) =>
     doc.createElement(name);
 
-export const createComment = (content: string) => doc.createComment(content);
-
 export const createDocumentFragment = () => doc.createDocumentFragment();
 
-export const createTemplate = () => createElement('template');
+export const createTemplate = (html: string) => {
+    const template = createElement('template');
+    template.innerHTML = html;
+
+    return template;
+};
 
 // NodeFilter.SHOW_ELEMENT = 0x01
 // NodeFilter.SHOW_TEXT = 0x04

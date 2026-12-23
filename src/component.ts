@@ -60,7 +60,7 @@ export const component = (
         configInitial.useShadow
     );
     constructor = constructor || class implements Controller {};
-    const template = createTemplate();
+    const template = createTemplate(configInitial.template);
     const updateClasses = (templateNode: HTMLTemplateElement) => {
         const treeWalker = createTreeWalker(templateNode.content, 0x01);
         let currentNode;
@@ -81,7 +81,6 @@ export const component = (
             );
         }
     };
-    template.innerHTML = configInitial.template;
     updateClasses(template);
     // Property names, whichever way they were written.
     const names = (list?: Iterable<string>) =>
@@ -199,8 +198,7 @@ export const component = (
 
                     // Create initial child elements from the template. This creates them
                     // and adds them to the DOM, so do not use `link()`.
-                    const template = createTemplate();
-                    template.innerHTML = config.template;
+                    const template = createTemplate(config.template);
                     linkNodes(controller, template.content);
 
                     // Remove all existing content when not using a shadow DOM to simulate

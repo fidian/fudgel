@@ -40,8 +40,7 @@ export const patchSetter = <T extends Object>(
             proto = Obj.getPrototypeOf(proto);
         }
 
-        const get = desc?.get;
-        const set = desc?.set;
+        const { get, set } = desc || {};
         let value: any = get ? undefined : (obj as any)[property];
         const read = function (this: any) {
             return get ? get.call(this) : value;

@@ -209,8 +209,7 @@ export const defineSlotComponent = (name = 'slot-like') => {
         if (!config.useShadow) {
             let rewrittenSlotElement = false;
             let foundSlotLikeElement = false;
-            const template = createTemplate();
-            template.innerHTML = config.template;
+            const template = createTemplate(config.template);
             const treeWalker = createTreeWalker(template.content, 0x01);
             let currentNode: HTMLElement | null;
 

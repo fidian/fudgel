@@ -3,7 +3,7 @@ import { Obj } from './util.js';
 import { shorthandWeakMap } from './maps.js';
 import { metadata } from './symbols.js';
 
-const elementToScope = shorthandWeakMap<Node, Scope>();;
+const elementToScope = shorthandWeakMap<Node, Scope>();
 
 export type Scope = Record<string | symbol, any>;
 
@@ -11,15 +11,10 @@ export type Scope = Record<string | symbol, any>;
 // attached to a parent, so it will not accidentally pick up the parent's
 // scope.
 export const getScope = (node: Node): Scope => {
-    let scope = elementToScope(node);
+    let scope: Scope | undefined;
 
-    if (node) {
-        let n = node.parentNode;
-
-        while (!scope && n) {
-            scope = elementToScope(n);
-            n = n.parentNode;
-        }
+    for (let n: Node | null = node; n && !scope; n = n.parentNode) {
+        scope = elementToScope(n);
     }
 
     // No prototype, so names like "toString" reach the controller.
