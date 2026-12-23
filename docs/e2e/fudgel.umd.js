@@ -69,7 +69,8 @@
     };
     const update = (controller) => {
         if (controller) {
-            updateController(controller);
+            // Without metadata, its element was removed; nothing to update.
+            controller[metadata] && updateController(controller);
         }
         else {
             for (const registeredController of allControllers) {
@@ -148,12 +149,20 @@
     // NodeFilter.SHOW_TEXT = 0x04
     // NodeFilter.SHOW_COMMENT = 0x80 - necessary for structural directives
     const createTreeWalker = (root, filter) => doc.createTreeWalker(root, filter);
+    // A style sheet that a Content-Security-Policy without inline styles allows.
+    const constructSheet = (css) => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+        return sheet;
+    };
     const sandboxStyleRules = (css) => {
         const sandbox = doc.implementation.createHTMLDocument('');
         const style = sandbox.createElement('style');
         style.textContent = css;
         sandbox.body.append(style);
-        return style.sheet.cssRules || [];
+        // The sandbox inherits the page's Content-Security-Policy. Without inline
+        // styles, the element has no sheet.
+        return (style.sheet || constructSheet(css)).cssRules;
     };
     const toggleClass = (node, className, force) => node.classList.toggle(className, force);
 
@@ -171,7 +180,7 @@
     };
     // Watch assignments to obj[property]. Returns a function that stops watching.
     const patchSetter = (obj, property, callback) => {
-        const trackingObject = patchedSetters(obj) || patchedSetters(obj, {});
+        const trackingObject = patchedSetters(obj) || patchedSetters(obj, Obj.create(null));
         let callbacks = trackingObject[property];
         if (!callbacks) {
             callbacks = trackingObject[property] = newSet();
@@ -271,7 +280,9 @@
                 n = n.parentNode;
             }
         }
+        // No prototype, so names like "toString" reach the controller.
         return scope || elementToScope(doc.body) || elementToScope(doc.body, {
+            __proto__: null,
             [metadata]: true,
         });
     };
@@ -474,9 +485,9 @@
         //
         // The comparison will check the precedence of the two operators,
         // preferring to combine the operations when the current one is less than
-        // or equal to the previous. This logic is flipped when the previous one is
-        // a right-to-left operation.
-        const comparePrev = (prev) => prev[2] ^ (biop[0] <= prev[0]);
+        // the previous. Operators of equal precedence combine as well, unless
+        // they are right-to-left.
+        const comparePrev = (prev) => biop[0] + (biop[2] || 0) <= prev[0];
         // Properly deal with precedence using
         // [recursive descent](http://www.engr.mun.ca/~theo/Misc/exp_parsing.htm)
         while ((biop = gobbleTokenFromList(binaryOps))) {
@@ -565,7 +576,7 @@
             // Careful - "root" is a Proxy that already returns a value wrapped in
             // an array with the context.
             node =
-                identifier in literals
+                hasOwn(literals, identifier)
                     ? [() => [literals[identifier]], newSet()]
                     : [root => root[identifier], newSet([identifier])];
         }
@@ -939,7 +950,9 @@
         prevent: e => e.preventDefault(),
         // Targeting
         self: (e, node) => e.target !== node,
-        outside: (e, node) => node.contains(e.target),
+        // The target seen from the document is the host of a shadow root, so
+        // look at the whole path.
+        outside: (e, node) => e.composedPath().includes(node),
         // Key modifiers
         ctrl: e => !e.ctrlKey,
         shift: e => !e.shiftKey,
@@ -989,7 +1002,9 @@
         const listener = (event) => {
             if (![...modifierSet].some(modifier => (modifierGuards[modifier] ||
                 ((e) => {
-                    const key = e.key;
+                    // Browsers dispatch key events without a key when
+                    // they fill in a form.
+                    const key = e.key || '';
                     const code = modifier.match(/^code-(\d+)$/);
                     return code
                         ? key != String.fromCodePoint(+code[1])
@@ -1109,7 +1124,9 @@
                     lastNode.after(copy);
                 }
                 lastNode = copy;
-                activeNodes.set(id, copy);
+                // A second item with the same id gets one of its own, so its node
+                // is still removed later.
+                activeNodes.set(activeNodes.has(id) ? copy : id, copy);
             }
             // Clean up any remaining nodes. It's faster to call `unlink()` once,
             // so collect all nodes into a document fragment and flag that fragment
@@ -1163,7 +1180,9 @@
         const anchorScope = getScope(anchor);
         let activeNodes = [];
         const update = () => {
-            let desired = +parsed[0](anchorScope, controller);
+            let desired = parsed[0](anchorScope, controller);
+            // Anything that is not a positive number counts as 0
+            desired > 0 || (desired = 0);
             while (activeNodes.length > desired) {
                 const target = activeNodes.pop();
                 unlink(controller, target);
@@ -1447,6 +1466,7 @@
             tag,
             template: template.innerHTML,
         };
+        let adopted;
         class CustomElement extends HTMLElement {
             attributeChangedCallback(attributeName, _oldValue, newValue) {
                 change(this[metadata], dashToCamel(attributeName), newValue);
@@ -1531,6 +1551,15 @@
                             toggleClass(s, cssClassName, true);
                             s.prepend(createTextNode(config.style));
                             (styleParent.body || styleParent).prepend(s);
+                            // A Content-Security-Policy without inline styles
+                            // leaves the element without a sheet. A constructed
+                            // one is allowed.
+                            if (!s.sheet) {
+                                adopted = adopted || constructSheet(config.style);
+                                styleParent.adoptedStyleSheets = [
+                                    ...newSet(styleParent.adoptedStyleSheets, [adopted]),
+                                ];
+                            }
                         }
                         // Finally, add the processed nodes
                         root.append(template.content);
@@ -1545,10 +1574,12 @@
                     lifecycle(controller, 'destroy');
                     // Remove the controller from the global list
                     allControllers.delete(controller);
-                    // Remove setters on the element.
-                    // It is not necessary to remove setters on the controller because
-                    // all references will be lost.
+                    // Remove setters on the element and the controller. Something
+                    // may still hold the controller, such as a pending request,
+                    // and it must not write to an element that was moved and has
+                    // a new controller by now.
                     removeSetters(this);
+                    removeSetters(controller);
                     // Remove the controller's metadata
                     delete controller[metadata];
                     // Remove the link to the controller
@@ -1675,7 +1706,8 @@
     // which routes itself as it connects.
     const routeAll = () => {
         for (const router of [...routers]) {
-            router._route();
+            // An outer router may have just removed this one.
+            routers.has(router) && router._route();
         }
     };
     const clickedLink = (e) => {
@@ -1887,8 +1919,10 @@
             }
             attributeChangedCallback(_name, oldValue, newValue) {
                 const slotInfo = this._slotInfo;
-                if (slotInfo && oldValue !== newValue) {
-                    this._removeContent(slotInfo, oldValue);
+                // The initial attribute is reported before the element is
+                // connected, which is when content is added.
+                if (slotInfo && this._eventRemover && oldValue !== newValue) {
+                    this._removeContent(slotInfo, oldValue || '');
                     this._addContent(slotInfo);
                 }
             }
@@ -1977,7 +2011,7 @@
                         slotLike.append(...currentNode.childNodes);
                         currentNode.replaceWith(slotLike);
                     }
-                    else if (currentNode.nodeName == 'SLOT-LIKE') {
+                    else if (currentNode.nodeName == name.toUpperCase()) {
                         foundSlotLikeElement = true;
                     }
                 }

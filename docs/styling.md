@@ -30,6 +30,12 @@ Fudgel will not modify any styles that are in a `<style>` tag in your template.
 
 <code-sample sample="samples/avoid-style-scoping.js"></code-sample>
 
+## Content-Security-Policy
+
+Fudgel adds a component's `style` as a `<style>` element. Under a policy that does not allow inline styles, such as `style-src 'self'`, the browser ignores that element and Fudgel applies the same CSS through [`adoptedStyleSheets`](https://developer.mozilla.org/en-US/docs/Web/API/Document/adoptedStyleSheets), which the policy allows. No setting is needed, but the browser still reports the ignored elements in the console. This needs Chrome 73, Firefox 110 or Safari 16.4; without such a policy, the usual [minimum versions](index.html) apply.
+
+The policy also blocks `style="..."` attributes and `<style>` elements in your template. Use classes, or bind the property, `.style="look"`, which is allowed.
+
 ## Light DOM
 
 <code-sample sample="samples/styling-example-light-dom.html"></code-sample>

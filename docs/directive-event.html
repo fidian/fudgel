@@ -159,7 +159,7 @@
 <li><code>capture</code> - Dispatch the event to the registered listener before dispatching to any event targets beneath it in the DOM tree.</li>
 <li><code>document</code> - Bind the event to the document.</li>
 <li><code>once</code> - Invoke the listener at most once.</li>
-<li><code>outside</code> - Bind the event to the document and only fire when it happens from outside of the targeted element.</li>
+<li><code>outside</code> - Bind the event to the document and only fire when it happens from outside of the targeted element. This works inside a shadow DOM as well.</li>
 <li><code>passive</code> - Signifies that this event is passive and the developer will not call <code>preventDefault</code> on the event, allowing the engine to tweak how the event is processed.</li>
 <li><code>prevent</code> - Calls <code>preventDefault</code> on the event.</li>
 <li><code>self</code> - Only fires the event when the click is on the target element.</li>

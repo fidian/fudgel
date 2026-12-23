@@ -32,6 +32,8 @@ Add `track` with an expression to key rows by identity instead of position. The 
 
 A row now follows its record. Reversing the array moves the row elements; inserting at the front adds one row and leaves the others alone; and a row keeps whatever was typed into it.
 
+Each item should have its own `track` value. Items that share one are all shown, but only the first keeps its row when the list changes; the others are rebuilt.
+
 ## Common Errors
 
 Make sure to use `of`. If you use `in`, it will not work and instead you would be iterating over a boolean value, which is not iterable. `fudgel/dev` warns about this.

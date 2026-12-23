@@ -154,7 +154,7 @@
 <p>A Fudgel component can assign properties to DOM elements inside the template&#39;s HTML. This is useful for other custom components that allow you to pass configuration objects or arrays through properties. One does this using the <code>.</code> <a href="directives.html">directive</a>.</p>
 <p><code-sample sample="samples/directive-property.js"></code-sample></p>
 <p>You&#39;ll notice that the parent component assigns the array of items on the child element using <code>.child-list</code> and the child receives the <a href="input.html">input</a> through the <code>prop</code> configuration. It&#39;s kebab-case in the template and camelCase in the controller because HTML attributes are always in lowercase when retrieved by JavaScript.</p>
-<p>You can use the same technique to assign any property on a DOM element, including <code>.innerHTML</code>.</p>
+<p>You can use the same technique to assign any property on a DOM element, including <code>.innerHTML</code>. The browser parses that value as HTML, so never bind data someone else wrote without sanitizing it first; see <a href="bindings.html">Untrusted Data</a>.</p>
 <p><code-sample sample="samples/inner-html.js"></code-sample></p>
 
 </div>

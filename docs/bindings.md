@@ -19,3 +19,14 @@ The link in the above example will be disabled for one of the items in the list.
 Bindings are updated whenever a top-level property in the expression changes. For example, if you have a binding like `{{openBrace}} user.name {{closeBrace}}`, the binding will update whenever the `user` property is assigned a new object. However, changes to nested properties (like `user.name`) will not automatically trigger an update unless you reassign the `user` property itself or use the `update()` [utility function](utilities.html). The [Reactivity](reactivity.html) page covers exactly what is watched.
 
 Similarly, bindings are used for other directives, such as [Event Directives](directive-event.html) and [If Directive](directive-if.html). This allows you to create dynamic behavior based on the component's state.
+
+## Untrusted Data
+
+A value bound in text or in an attribute is always inserted as plain text. Markup inside it is not parsed, it cannot end the attribute, and any braces in it are not evaluated. Some places give the value itself a meaning, and there Fudgel passes it on without checking it, as the browser would:
+
+* `.inner-html`, `.outer-html` and `srcdoc` parse the value as HTML. Sanitize it first, or bind text instead.
+* `href`, `src`, `action`, `formaction` and similar attributes and properties accept `javascript:` URLs. When someone else supplies the URL, check that it starts with `https:` or another scheme you expect.
+* `onclick="{{openBrace}} value {{closeBrace}}"` and other `on...` attributes run the value as a script. Use the [`@` directive](directive-event.html).
+* `style` attributes and the text of a `<style>` element are read as CSS.
+
+Templates are code. An expression can call anything the page can reach, so never build a template out of data, such as `template: '<p>' + comment + '</p>'`. Bind the data instead.

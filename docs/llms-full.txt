@@ -35,7 +35,7 @@ Fudgel uses under <span style="font-size: 1.2em">8k</span> to provide:
     -   Fully tree-shakeable for smaller bundle sizes
     -   Published as both UMD and a module
 -   Taking care of developers and security-conscious teams
-    -   Works even with "Content-Security-Policy" directives (inline styles could break with a _really strict_ policy)
+    -   Works even with a strict [Content-Security-Policy](https://fudgel.js.org/styling.html)
     -   Full TypeScript support
     -   Dependency injection for services, with overrides for testing
 
@@ -325,6 +325,17 @@ The link in the above example will be disabled for one of the items in the list.
 Bindings are updated whenever a top-level property in the expression changes. For example, if you have a binding like `{{ user.name }}`, the binding will update whenever the `user` property is assigned a new object. However, changes to nested properties (like `user.name`) will not automatically trigger an update unless you reassign the `user` property itself or use the `update()` [utility function](https://fudgel.js.org/utilities.html). The [Reactivity](https://fudgel.js.org/reactivity.html) page covers exactly what is watched.
 
 Similarly, bindings are used for other directives, such as [Event Directives](https://fudgel.js.org/directive-event.html) and [If Directive](https://fudgel.js.org/directive-if.html). This allows you to create dynamic behavior based on the component's state.
+
+## Untrusted Data
+
+A value bound in text or in an attribute is always inserted as plain text. Markup inside it is not parsed, it cannot end the attribute, and any braces in it are not evaluated. Some places give the value itself a meaning, and there Fudgel passes it on without checking it, as the browser would:
+
+* `.inner-html`, `.outer-html` and `srcdoc` parse the value as HTML. Sanitize it first, or bind text instead.
+* `href`, `src`, `action`, `formaction` and similar attributes and properties accept `javascript:` URLs. When someone else supplies the URL, check that it starts with `https:` or another scheme you expect.
+* `onclick="{{ value }}"` and other `on...` attributes run the value as a script. Use the [`@` directive](https://fudgel.js.org/directive-event.html).
+* `style` attributes and the text of a `<style>` element are read as CSS.
+
+Templates are code. An expression can call anything the page can reach, so never build a template out of data, such as `template: '<p>' + comment + '</p>'`. Bind the data instead.
 
 ---
 
@@ -1012,7 +1023,7 @@ Event handlers can also have modifiers, indicating what should be done with the 
 * `capture` - Dispatch the event to the registered listener before dispatching to any event targets beneath it in the DOM tree.
 * `document` - Bind the event to the document.
 * `once` - Invoke the listener at most once.
-* `outside` - Bind the event to the document and only fire when it happens from outside of the targeted element.
+* `outside` - Bind the event to the document and only fire when it happens from outside of the targeted element. This works inside a shadow DOM as well.
 * `passive` - Signifies that this event is passive and the developer will not call `preventDefault` on the event, allowing the engine to tweak how the event is processed.
 * `prevent` - Calls `preventDefault` on the event.
 * `self` - Only fires the event when the click is on the target element.
@@ -1498,6 +1509,8 @@ Add `track` with an expression to key rows by identity instead of position. The 
 ```
 
 A row now follows its record. Reversing the array moves the row elements; inserting at the front adds one row and leaves the others alone; and a row keeps whatever was typed into it.
+
+Each item should have its own `track` value. Items that share one are all shown, but only the first keeps its row when the list changes; the others are rebuilt.
 
 ## Common Errors
 
@@ -2292,7 +2305,7 @@ component(
 
 You'll notice that the parent component assigns the array of items on the child element using `.child-list` and the child receives the [input](https://fudgel.js.org/input.html) through the `prop` configuration. It's kebab-case in the template and camelCase in the controller because HTML attributes are always in lowercase when retrieved by JavaScript.
 
-You can use the same technique to assign any property on a DOM element, including `.innerHTML`.
+You can use the same technique to assign any property on a DOM element, including `.innerHTML`. The browser parses that value as HTML, so never bind data someone else wrote without sanitizing it first; see [Untrusted Data](https://fudgel.js.org/bindings.html).
 
 Example (samples/inner-html.js):
 
@@ -2437,7 +2450,7 @@ Source page: https://fudgel.js.org/directive-repeat.html
 
 # `*repeat` Directive
 
-Repeating a chunk of HTML a number of times is very easy when you add the `*repeat` [directive](https://fudgel.js.org/directives.html) to your template. Use a fixed number or an [expression](https://fudgel.js.org/expressions.html) to find the number.
+Repeating a chunk of HTML a number of times is very easy when you add the `*repeat` [directive](https://fudgel.js.org/directives.html) to your template. Use a fixed number or an [expression](https://fudgel.js.org/expressions.html) to find the number. Anything that is not a positive number shows nothing.
 
 Example (samples/directive-repeat.js):
 
@@ -2974,6 +2987,12 @@ component(
 );
 ```
 
+## Content-Security-Policy
+
+Fudgel adds a component's `style` as a `<style>` element. Under a policy that does not allow inline styles, such as `style-src 'self'`, the browser ignores that element and Fudgel applies the same CSS through [`adoptedStyleSheets`](https://developer.mozilla.org/en-US/docs/Web/API/Document/adoptedStyleSheets), which the policy allows. No setting is needed, but the browser still reports the ignored elements in the console. This needs Chrome 73, Firefox 110 or Safari 16.4; without such a policy, the usual [minimum versions](https://fudgel.js.org/index.html) apply.
+
+The policy also blocks `style="..."` attributes and `<style>` elements in your template. Use classes, or bind the property, `.style="look"`, which is allowed.
+
 ## Light DOM
 
 Example (samples/styling-example-light-dom.html):
@@ -3089,6 +3108,22 @@ Source page: https://fudgel.js.org/upgrading.html
 
 When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.
 
+
+## From 4.1.x to 4.2.x
+
+No code changes are needed, unless a template worked around one of these bugs.
+
+* `component()` works under a Content-Security-Policy that blocks inline styles, and the component is styled. It used to throw. See [Styling](https://fudgel.js.org/styling.html).
+* In expressions, an operator after `**` has the right precedence: `2 ** 3 + 1` is 9 and `2 ** 3 * 2` is 16, as in JavaScript. They used to be 16 and 64.
+* A controller whose element was removed or moved no longer writes to the element. A request that finished late used to overwrite the `prop` values of the new controller. `update(controller)` does nothing for such a controller instead of throwing.
+* `@click.outside` in a shadow DOM no longer fires for clicks inside the element.
+* `*for` with `track` removes rows whose track value was not unique; they used to stay on the page forever.
+* `*repeat` shows nothing when its value becomes `undefined`, not a number, or negative. It used to keep the old items or throw.
+* `@keydown.enter` and other key modifiers ignore key events without a key, which browsers send when they fill in a form. They used to throw.
+* `<slot-like name="...">` no longer reports an error when it is created and keeps its content when the `name` is added or removed. A custom name given to `defineSlotComponent()` can be used directly in templates.
+* A router that the outer router just removed no longer changes the document's title.
+* Methods and properties with names every object inherits, such as `toString()`, can be used in templates.
+* `require('fudgel')` has types under TypeScript's `node16` and `nodenext`.
 
 ## From 4.0.x to 4.1.x
 

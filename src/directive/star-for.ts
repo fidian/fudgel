@@ -73,7 +73,9 @@ export const starForDirective: StructuralDirective = (
             }
 
             lastNode = copy;
-            activeNodes.set(id, copy);
+            // A second item with the same id gets one of its own, so its node
+            // is still removed later.
+            activeNodes.set(activeNodes.has(id) ? copy : id, copy);
         }
 
         // Clean up any remaining nodes. It's faster to call `unlink()` once,

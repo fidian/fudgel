@@ -1,6 +1,6 @@
-import { describe, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { component } from '../../src/fudgel.js';
-import { click, expectText, mount } from '../support/dom.js';
+import { $, click, expectText, mount } from '../support/dom.js';
 
 component(
     'custom-element',
@@ -65,5 +65,39 @@ describe('a global in a binding', () => {
         await expectText('#max', '2');
         await expectText('#json', '{"a":1}');
         await expectText('#date', '2020-01-01T00:00:00.000Z');
+    });
+});
+
+component(
+    'untrusted-data',
+    {
+        template: `
+            <p title="{{data}}">{{data}}</p>
+            <i *for="item of [data]">{{item}}</i>
+            <u>{{toString()}}</u>
+        `,
+    },
+    class {
+        data = '"><img src=x onerror=alert(1)>{{constructor.name}}';
+
+        toString() {
+            return 'own method';
+        }
+    }
+);
+
+describe('data that looks like markup or an expression', () => {
+    it('is shown as it is', async () => {
+        await mount('<untrusted-data></untrusted-data>');
+        const data = '"><img src=x onerror=alert(1)>{{constructor.name}}';
+        expect($('p')!.textContent).toBe(data);
+        expect($('p')!.title).toBe(data);
+        expect($('i')!.textContent).toBe(data);
+        expect($('img')).toBe(null);
+    });
+
+    it('a controller method hides the one every object inherits', async () => {
+        await mount('<untrusted-data></untrusted-data>');
+        expect($('u')!.textContent).toBe('own method');
     });
 });

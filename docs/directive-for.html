@@ -166,6 +166,7 @@
 &lt;/div&gt;
 </code></pre>
 <p>A row now follows its record. Reversing the array moves the row elements; inserting at the front adds one row and leaves the others alone; and a row keeps whatever was typed into it.</p>
+<p>Each item should have its own <code>track</code> value. Items that share one are all shown, but only the first keeps its row when the list changes; the others are rebuilt.</p>
 <h2>Common Errors</h2>
 <p>Make sure to use <code>of</code>. If you use <code>in</code>, it will not work and instead you would be iterating over a boolean value, which is not iterable. <code>fudgel/dev</code> warns about this.</p>
 

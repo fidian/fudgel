@@ -21,7 +21,7 @@ export const patchSetter = <T extends Object>(
     property: string,
     callback: SetterCallback
 ): VoidFunction => {
-    const trackingObject = patchedSetters(obj) || patchedSetters(obj, {});
+    const trackingObject = patchedSetters(obj) || patchedSetters(obj, Obj.create(null));
     let callbacks = trackingObject[property];
 
     if (!callbacks) {

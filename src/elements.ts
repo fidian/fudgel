@@ -29,13 +29,23 @@ export const createTemplate = () => createElement('template');
 export const createTreeWalker = (root: Node, filter: number) =>
     doc.createTreeWalker(root, filter);
 
+// A style sheet that a Content-Security-Policy without inline styles allows.
+export const constructSheet = (css: string) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css);
+
+    return sheet;
+};
+
 export const sandboxStyleRules = (css: string) => {
     const sandbox = doc.implementation.createHTMLDocument('');
     const style = sandbox.createElement('style');
     style.textContent = css;
     sandbox.body.append(style);
 
-    return style.sheet!.cssRules || [];
+    // The sandbox inherits the page's Content-Security-Policy. Without inline
+    // styles, the element has no sheet.
+    return (style.sheet || constructSheet(css)).cssRules;
 };
 
 export const testCssSelector = (selector: string) => {

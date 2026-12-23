@@ -24,7 +24,10 @@ export const starRepeatDirective: StructuralDirective = (
     const anchorScope = getScope(anchor);
     let activeNodes: HTMLElement[] = [];
     const update = () => {
-        let desired = +parsed[0](anchorScope, controller);
+        let desired = parsed[0](anchorScope, controller);
+
+        // Anything that is not a positive number counts as 0
+        desired > 0 || (desired = 0);
 
         while (activeNodes.length > desired) {
             const target = activeNodes.pop()!;

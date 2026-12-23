@@ -22,9 +22,11 @@ export const getScope = (node: Node): Scope => {
         }
     }
 
+    // No prototype, so names like "toString" reach the controller.
     return scope || elementToScope(doc.body) || elementToScope(doc.body, {
+        __proto__: null,
         [metadata]: true,
-    });
+    } as Scope);
 }
 
 export const childScope = (parentScope: Scope, childNode: Node): Scope =>

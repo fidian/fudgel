@@ -236,6 +236,16 @@ const scenarios: Scenario[] = [
     },
     { input: '{}', output: {} },
     { bindings: ['a'], input: '{a}', output: { a: 'A' }, scope: { a: 'A' } },
+    // An operator that binds less tightly after the right-to-left **
+    { input: '2 ** 3 + 1', output: 9 },
+    { input: '2 ** 3 * 2', output: 16 },
+    { input: '2 * 2 ** 3 - 1', output: 15 },
+    { input: '2 ** 3 ** 2 * 2', output: 1024 },
+    { input: '2 ** 2 == 4 && 5', output: 5 },
+    { input: '10 - 2 - 3', output: 5 },
+    // Names every object inherits are looked up like any other
+    { bindings: ['toString'], input: 'toString', output: 'T', scope: { toString: 'T' } },
+    { bindings: ['constructor'], input: 'constructor', output: 'C', scope: { constructor: 'C' } },
     // Can't use array syntax without colon
     { fails: true, input: '{["abc"]}' },
 ];

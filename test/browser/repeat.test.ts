@@ -1,6 +1,6 @@
-import { describe, beforeEach, it } from 'vitest';
-import { component } from '../../src/fudgel.js';
-import { $$, click, expectCount, expectText, expectValue, mount } from '../support/dom.js';
+import { describe, beforeEach, expect, it } from 'vitest';
+import { component, metadata } from '../../src/fudgel.js';
+import { $, $$, click, expectCount, expectText, expectValue, mount } from '../support/dom.js';
 
 component(
     'test-element',
@@ -42,5 +42,27 @@ describe('repeat', () => {
         await expectText('#item0', 'Item 0');
         await expectText('#item1', 'Item 1');
         await expectText('#item2', 'Item 2');
+    });
+});
+
+component(
+    'repeat-count',
+    { template: '<i *repeat="count as n">{{n}}</i>' },
+    class {
+        count: any = 2;
+    }
+);
+
+describe('repeat with a named index', () => {
+    it('treats anything that is not a number as 0', async () => {
+        await mount('<repeat-count></repeat-count>');
+        const controller = $('repeat-count')![metadata];
+
+        for (const empty of [undefined, null, 'x', -1]) {
+            controller.count = 2;
+            expect($$('i').map(i => i.textContent)).toEqual(['0', '1']);
+            controller.count = empty;
+            expect($$('i')).toEqual([]);
+        }
     });
 });

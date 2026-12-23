@@ -522,3 +522,38 @@ describe('nested routers', () => {
         expect(changes).toEqual(['/page1', '/page1']);
     });
 });
+
+@Component('inner-router', {
+    template: `<app-router><div path="/inner" title="Inner"></div><div title="Inner default"></div></app-router>`,
+})
+class InnerRouterComponent {}
+
+describe('a router removed by the outer router', () => {
+    it('does not route again, so it cannot change the title', async () => {
+        history.pushState(null, '', '/inner');
+        await mount(`
+            <app-router>
+                <div path="/inner" component="inner-router"></div>
+                <div path="/outer" title="Outer" id="outer"></div>
+            </app-router>
+        `);
+        expect(document.title).toBe('Inner');
+        $<any>('app-router')!.go('/outer');
+        await expectExists('#outer');
+        expect(document.title).toBe('Outer');
+        history.pushState(null, '', '/');
+    });
+});
+
+describe('a route with a regular expression', () => {
+    it('passes its named groups as attributes', async () => {
+        history.pushState(null, '', '/item-42');
+        await mount(
+            '<app-router><div regexp path="/item-(?<itemId>[0-9]+)" id="item"></div><div id="none"></div></app-router>'
+        );
+        await expectAttr('#item', 'item-id', '42');
+        history.pushState(null, '', '/item-x');
+        await expectExists('#none');
+        history.pushState(null, '', '/');
+    });
+});

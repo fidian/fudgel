@@ -27,7 +27,8 @@ export const emit = (
 
 export const update = (controller?: Object) => {
     if (controller) {
-        updateController(controller);
+        // Without metadata, its element was removed; nothing to update.
+        (controller as Controller)[metadata] && updateController(controller);
     } else {
         for (const registeredController of allControllers) {
             updateController(registeredController);

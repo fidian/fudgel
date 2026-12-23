@@ -25,7 +25,9 @@ const modifierGuards: Record<
 
     // Targeting
     self: (e, node) => e.target !== node,
-    outside: (e, node) => node.contains(e.target as Node),
+    // The target seen from the document is the host of a shadow root, so
+    // look at the whole path.
+    outside: (e, node) => e.composedPath().includes(node),
 
     // Key modifiers
     ctrl: e => !(e as KeyedEvent).ctrlKey,
@@ -93,7 +95,9 @@ export const eventDirective: GeneralDirective = (
                 (
                     modifierGuards[modifier] ||
                     ((e: Event) => {
-                        const key = (e as KeyboardEvent).key;
+                        // Browsers dispatch key events without a key when
+                        // they fill in a form.
+                        const key = (e as KeyboardEvent).key || '';
                         const code = modifier.match(/^code-(\d+)$/);
 
                         return code

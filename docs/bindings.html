@@ -159,6 +159,15 @@
 <p>The link in the above example will be disabled for one of the items in the list. When an attribute is bound to a boolean expression, null, or undefined, the attribute will be added or removed based on the truthiness of the value. This is useful for attributes like <code>disabled</code>, <code>checked</code>, or <code>hidden</code>. However, if there is even one character outside of the binding in the attribute value, it will always be treated as a string.</p>
 <p>Bindings are updated whenever a top-level property in the expression changes. For example, if you have a binding like <code>{{ user.name }}</code>, the binding will update whenever the <code>user</code> property is assigned a new object. However, changes to nested properties (like <code>user.name</code>) will not automatically trigger an update unless you reassign the <code>user</code> property itself or use the <code>update()</code> <a href="utilities.html">utility function</a>. The <a href="reactivity.html">Reactivity</a> page covers exactly what is watched.</p>
 <p>Similarly, bindings are used for other directives, such as <a href="directive-event.html">Event Directives</a> and <a href="directive-if.html">If Directive</a>. This allows you to create dynamic behavior based on the component&#39;s state.</p>
+<h2>Untrusted Data</h2>
+<p>A value bound in text or in an attribute is always inserted as plain text. Markup inside it is not parsed, it cannot end the attribute, and any braces in it are not evaluated. Some places give the value itself a meaning, and there Fudgel passes it on without checking it, as the browser would:</p>
+<ul>
+<li><code>.inner-html</code>, <code>.outer-html</code> and <code>srcdoc</code> parse the value as HTML. Sanitize it first, or bind text instead.</li>
+<li><code>href</code>, <code>src</code>, <code>action</code>, <code>formaction</code> and similar attributes and properties accept <code>javascript:</code> URLs. When someone else supplies the URL, check that it starts with <code>https:</code> or another scheme you expect.</li>
+<li><code>onclick=&quot;{{ value }}&quot;</code> and other <code>on...</code> attributes run the value as a script. Use the <a href="directive-event.html"><code>@</code> directive</a>.</li>
+<li><code>style</code> attributes and the text of a <code>&lt;style&gt;</code> element are read as CSS.</li>
+</ul>
+<p>Templates are code. An expression can call anything the page can reach, so never build a template out of data, such as <code>template: &#39;&lt;p&gt;&#39; + comment + &#39;&lt;/p&gt;&#39;</code>. Bind the data instead.</p>
 
 </div>
                 <p class="limit-width" style="font-size: 0.85em; opacity: 0.75">

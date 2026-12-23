@@ -36,7 +36,8 @@ While developing, also `import 'fudgel/dev';` once, before components are define
 9. Light DOM is the default. `<slot>` in a light DOM template does nothing unless `defineSlotComponent()` was called once first; with `useShadow: true` native slots work. Styles are scoped automatically; `:host`, `:host(.x)` and `:host-context(.x)` are rewritten for the light DOM.
 10. Router: `defineRouterComponent('app-router')`, then `<app-router><div path="/orders/:id" component="order-page"></div><div path="/orders">...</div><div>fallback</div></app-router>`. First match wins and a route matches longer paths, so list longer paths first. Navigate from anywhere with `history.pushState(null, '', '/path')`. Same route with new parameters reuses the element: handle it in `onChange()`, not `onInit()`. Query parameters named in `query="a,b"` arrive as attributes.
 11. Services: `di(ServiceClass)` returns one shared instance; constructors take no arguments. `diOverride(ServiceClass, fake)` replaces it for tests. Fudgel can be imported under Node, so services are unit-testable without a browser.
-12. `emit(this, 'eventName', detail)` dispatches a bubbling, composed CustomEvent from the host element. Parents listen with `@event-name="handler($event)"`.
+12. Text and attribute bindings insert plain text. `.inner-html`, `srcdoc`, `href`/`src` (`javascript:`) and `on...` attributes are not sanitized: check untrusted values first. Never build a template from data. Works under a strict Content-Security-Policy.
+13. `emit(this, 'eventName', detail)` dispatches a bubbling, composed CustomEvent from the host element. Parents listen with `@event-name="handler($event)"`.
 
 ## Pages
 

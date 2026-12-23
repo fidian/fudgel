@@ -89,3 +89,33 @@ describe('*for with track', () => {
         expect($$('.row')).toEqual(before);
     });
 });
+
+component(
+    'track-duplicates',
+    { template: '<i *for="row of rows track row.id">{{row.name}}</i>' },
+    class {
+        rows: any = [];
+    }
+);
+
+describe('two items with the same track value', () => {
+    it('are both shown, in order, and both removed', async () => {
+        await mount('<track-duplicates></track-duplicates>');
+        const controller = $('track-duplicates')![metadata];
+        const set = (...names: string[]) => {
+            controller.rows = names.map(name => ({ id: name[0], name }));
+
+            return $$('i').map(i => i.textContent);
+        };
+        expect(set('a1', 'a2', 'b1')).toEqual(['a1', 'a2', 'b1']);
+        expect(set('b1', 'a2', 'a3', 'a4')).toEqual(['b1', 'a2', 'a3', 'a4']);
+        expect(set('a4')).toEqual(['a4']);
+        expect(set()).toEqual([]);
+
+        for (const empty of [null, undefined]) {
+            set('a1', 'a2');
+            controller.rows = empty;
+            expect($$('i')).toEqual([]);
+        }
+    });
+});

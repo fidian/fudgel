@@ -104,8 +104,10 @@ export const defineSlotComponent = (name = 'slot-like') => {
         ) {
             const slotInfo = this._slotInfo;
 
-            if (slotInfo && oldValue !== newValue) {
-                this._removeContent(slotInfo, oldValue);
+            // The initial attribute is reported before the element is
+            // connected, which is when content is added.
+            if (slotInfo && this._eventRemover && oldValue !== newValue) {
+                this._removeContent(slotInfo, oldValue || '');
                 this._addContent(slotInfo);
             }
         }
@@ -226,7 +228,7 @@ export const defineSlotComponent = (name = 'slot-like') => {
                     treeWalker.previousNode() as HTMLElement;
                     slotLike.append(...currentNode.childNodes);
                     currentNode.replaceWith(slotLike);
-                } else if (currentNode.nodeName == 'SLOT-LIKE') {
+                } else if (currentNode.nodeName == name.toUpperCase()) {
                     foundSlotLikeElement = true;
                 }
             }

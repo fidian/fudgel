@@ -1,4 +1,4 @@
-import { Obj } from './util.js';
+import { hasOwn, Obj } from './util.js';
 import { win } from './elements.js';
 import { throwError } from './errors.js';
 import { newSet } from './sets.js';
@@ -265,10 +265,10 @@ const gobbleBinaryExpression = (): ValueProvider => {
     //
     // The comparison will check the precedence of the two operators,
     // preferring to combine the operations when the current one is less than
-    // or equal to the previous. This logic is flipped when the previous one is
-    // a right-to-left operation.
+    // the previous. Operators of equal precedence combine as well, unless
+    // they are right-to-left.
     const comparePrev = (prev: BinaryOp) =>
-        prev[2]! ^ ((biop[0] <= prev[0]) as unknown as number);
+        biop[0] + (biop[2] || 0) <= prev[0];
 
     // Properly deal with precedence using
     // [recursive descent](http://www.engr.mun.ca/~theo/Misc/exp_parsing.htm)
@@ -370,7 +370,7 @@ const gobbleToken = (): ValueProvider => {
         // Careful - "root" is a Proxy that already returns a value wrapped in
         // an array with the context.
         node =
-            identifier in literals
+            hasOwn(literals, identifier)
                 ? [() => [literals[identifier]], newSet()]
                 : [root => root[identifier], newSet([identifier])];
     }

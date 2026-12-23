@@ -7,6 +7,22 @@ title: Upgrading (Fudgel.js)
 When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.
 
 
+## From 4.1.x to 4.2.x
+
+No code changes are needed, unless a template worked around one of these bugs.
+
+* `component()` works under a Content-Security-Policy that blocks inline styles, and the component is styled. It used to throw. See [Styling](styling.html).
+* In expressions, an operator after `**` has the right precedence: `2 ** 3 + 1` is 9 and `2 ** 3 * 2` is 16, as in JavaScript. They used to be 16 and 64.
+* A controller whose element was removed or moved no longer writes to the element. A request that finished late used to overwrite the `prop` values of the new controller. `update(controller)` does nothing for such a controller instead of throwing.
+* `@click.outside` in a shadow DOM no longer fires for clicks inside the element.
+* `*for` with `track` removes rows whose track value was not unique; they used to stay on the page forever.
+* `*repeat` shows nothing when its value becomes `undefined`, not a number, or negative. It used to keep the old items or throw.
+* `@keydown.enter` and other key modifiers ignore key events without a key, which browsers send when they fill in a form. They used to throw.
+* `<slot-like name="...">` no longer reports an error when it is created and keeps its content when the `name` is added or removed. A custom name given to `defineSlotComponent()` can be used directly in templates.
+* A router that the outer router just removed no longer changes the document's title.
+* Methods and properties with names every object inherits, such as `toString()`, can be used in templates.
+* `require('fudgel')` has types under TypeScript's `node16` and `nodenext`.
+
 ## From 4.0.x to 4.1.x
 
 No code changes are needed.

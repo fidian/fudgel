@@ -89,7 +89,7 @@ Fudgel uses under <span style="font-size: 1.2em">8k</span> to provide:
     -   Fully tree-shakeable for smaller bundle sizes
     -   Published as both UMD and a module
 -   Taking care of developers and security-conscious teams
-    -   Works even with "Content-Security-Policy" directives (inline styles could break with a _really strict_ policy)
+    -   Works even with a strict [Content-Security-Policy](styling.html)
     -   Full TypeScript support
     -   Dependency injection for services, with overrides for testing
 

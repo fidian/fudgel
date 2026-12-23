@@ -152,6 +152,21 @@
                 <div class="limit-width">
 <h1>Upgrading</h1>
 <p>When a new version of Fudgel is released, you may need to make some changes to your existing components to ensure they continue to work correctly.</p>
+<h2>From 4.1.x to 4.2.x</h2>
+<p>No code changes are needed, unless a template worked around one of these bugs.</p>
+<ul>
+<li><code>component()</code> works under a Content-Security-Policy that blocks inline styles, and the component is styled. It used to throw. See <a href="styling.html">Styling</a>.</li>
+<li>In expressions, an operator after <code>**</code> has the right precedence: <code>2 ** 3 + 1</code> is 9 and <code>2 ** 3 * 2</code> is 16, as in JavaScript. They used to be 16 and 64.</li>
+<li>A controller whose element was removed or moved no longer writes to the element. A request that finished late used to overwrite the <code>prop</code> values of the new controller. <code>update(controller)</code> does nothing for such a controller instead of throwing.</li>
+<li><code>@click.outside</code> in a shadow DOM no longer fires for clicks inside the element.</li>
+<li><code>*for</code> with <code>track</code> removes rows whose track value was not unique; they used to stay on the page forever.</li>
+<li><code>*repeat</code> shows nothing when its value becomes <code>undefined</code>, not a number, or negative. It used to keep the old items or throw.</li>
+<li><code>@keydown.enter</code> and other key modifiers ignore key events without a key, which browsers send when they fill in a form. They used to throw.</li>
+<li><code>&lt;slot-like name=&quot;...&quot;&gt;</code> no longer reports an error when it is created and keeps its content when the <code>name</code> is added or removed. A custom name given to <code>defineSlotComponent()</code> can be used directly in templates.</li>
+<li>A router that the outer router just removed no longer changes the document&#39;s title.</li>
+<li>Methods and properties with names every object inherits, such as <code>toString()</code>, can be used in templates.</li>
+<li><code>require(&#39;fudgel&#39;)</code> has types under TypeScript&#39;s <code>node16</code> and <code>nodenext</code>.</li>
+</ul>
 <h2>From 4.0.x to 4.1.x</h2>
 <p>No code changes are needed.</p>
 <ul>

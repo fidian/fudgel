@@ -39,7 +39,8 @@ let installed: boolean | undefined;
 // which routes itself as it connects.
 const routeAll = () => {
     for (const router of [...routers]) {
-        router._route();
+        // An outer router may have just removed this one.
+        routers.has(router) && router._route();
     }
 };
 

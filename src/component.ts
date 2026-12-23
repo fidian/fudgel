@@ -22,6 +22,7 @@ import {
     ControllerMetadata,
 } from './controller-types.js';
 import {
+    constructSheet,
     createElement,
     createTemplate,
     createTextNode,
@@ -95,6 +96,8 @@ export const component = (
         tag,
         template: template.innerHTML,
     } as CustomElementConfigInternal;
+
+    let adopted: CSSStyleSheet | undefined;
 
     class CustomElement extends HTMLElement {
         [metadata]?: Controller;
@@ -219,6 +222,16 @@ export const component = (
                         toggleClass(s, cssClassName, true);
                         s.prepend(createTextNode(config.style));
                         ((styleParent as any).body || styleParent).prepend(s);
+
+                        // A Content-Security-Policy without inline styles
+                        // leaves the element without a sheet. A constructed
+                        // one is allowed.
+                        if (!s.sheet) {
+                            adopted = adopted || constructSheet(config.style);
+                            styleParent.adoptedStyleSheets = [
+                                ...newSet(styleParent.adoptedStyleSheets, [adopted]),
+                            ];
+                        }
                     }
 
                     // Finally, add the processed nodes
@@ -238,10 +251,12 @@ export const component = (
                 // Remove the controller from the global list
                 allControllers.delete(controller);
 
-                // Remove setters on the element.
-                // It is not necessary to remove setters on the controller because
-                // all references will be lost.
+                // Remove setters on the element and the controller. Something
+                // may still hold the controller, such as a pending request,
+                // and it must not write to an element that was moved and has
+                // a new controller by now.
                 removeSetters(this);
+                removeSetters(controller);
 
                 // Remove the controller's metadata
                 delete controller[metadata];
