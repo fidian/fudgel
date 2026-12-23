@@ -154,6 +154,14 @@ const scenarios: Scenario[] = [
     // gobbleIdentifier
     //
     { bindings: ['a'], input: 'a', output: 'ok', scope: { a: 'ok' } },
+    // A name, not a number that is only an exponent
+    { bindings: ['e1'], input: 'e1', output: 'ok', scope: { e1: 'ok' } },
+    { bindings: ['E', 'E50'], input: 'E50+E-1', output: 3, scope: { E: 2, E50: 2 } },
+    // Letters beyond ASCII
+    { bindings: ['é1'], input: 'é1', output: 'ok', scope: { é1: 'ok' } },
+    // A name may start with an operator or a literal
+    { bindings: ['inn', 'typeofx'], input: 'inn+typeofx', output: 3, scope: { inn: 1, typeofx: 2 } },
+    { bindings: ['nullable'], input: 'nullable', output: 'ok', scope: { nullable: 'ok' } },
     { bindings: ['abc123_'], input: 'abc123_-4', output: 6, scope: { abc123_: 10 } },
 
     //
@@ -193,6 +201,27 @@ const scenarios: Scenario[] = [
         input: '(a.b)()',
         output: 'ok',
         scope: { a: { v: 'ok', b() { return this.v; } } },
+    },
+    // The result of a logical operator has no context
+    {
+        bindings: ['a'],
+        input: '(a.b || a.c)() === undefined',
+        output: true,
+        scope: { a: { b() { return this; } } },
+    },
+    // Neither does a function that a call returned
+    {
+        bindings: ['a'],
+        input: 'a.b()() === undefined',
+        output: true,
+        scope: { a: { b: () => function (this: any) { return this; } } },
+    },
+    // Reading an argument does not change the context
+    {
+        bindings: ['a', 'x'],
+        input: 'a.b(x.y.z)',
+        output: 'ok1',
+        scope: { a: { v: 'ok', b(n: number) { return this.v + n; } }, x: { y: { z: 1 } } },
     },
     { input: '!(true && false)', output: true },
     { fails: true, input: '(1 + 2' },
@@ -235,6 +264,7 @@ const scenarios: Scenario[] = [
         scope: { B: 'test', c: 'CCC' },
     },
     { input: '{}', output: {} },
+    { bindings: ['a'], input: '{"": a, 1.50: 2}', output: { '': 'A', 1.5: 2 }, scope: { a: 'A' } },
     { bindings: ['a'], input: '{a}', output: { a: 'A' }, scope: { a: 'A' } },
     // An operator that binds less tightly after the right-to-left **
     { input: '2 ** 3 + 1', output: 9 },
@@ -246,6 +276,8 @@ const scenarios: Scenario[] = [
     // Names every object inherits are looked up like any other
     { bindings: ['toString'], input: 'toString', output: 'T', scope: { toString: 'T' } },
     { bindings: ['constructor'], input: 'constructor', output: 'C', scope: { constructor: 'C' } },
+    // Nor an empty name
+    { fails: true, input: '{""}' },
     // Can't use array syntax without colon
     { fails: true, input: '{["abc"]}' },
 ];
